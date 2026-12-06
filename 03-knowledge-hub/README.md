@@ -4,9 +4,9 @@
 
 Collects literature and industry news automatically around the clock, uses Gemini to summarize them into key points sales staff can understand and use in customer conversations, and sends a weekly knowledge digest every Monday.
 
-> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/literature-digest/) (all data is fictional, nothing to install).
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (about a minute, in English), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/literature-digest/) (all data is fictional, nothing to install).
 >
-> [![Intro video](../docs/videos/literature-digest.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#literature-digest)
+> [![Intro video](../docs/videos/en/literature-digest.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/#literature-digest)
 
 ## Problem it solves
 

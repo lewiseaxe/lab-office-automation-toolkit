@@ -4,9 +4,9 @@
 
 Take a photo of a business card in LINE and it is recognized automatically and saved to a card database shared by the whole company, so colleagues can find the contact when they need someone or during a handover.
 
-> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/business-card-bot/) (all data is fictional, nothing to install).
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (about a minute, in English), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/business-card-bot/) (all data is fictional, nothing to install).
 >
-> [![Intro video](../docs/videos/business-card-bot.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#business-card-bot)
+> [![Intro video](../docs/videos/en/business-card-bot.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/#business-card-bot)
 
 **Goal: no contact is lost in a handover.** When someone leaves, the business cards and contact notes stay with the company.
 

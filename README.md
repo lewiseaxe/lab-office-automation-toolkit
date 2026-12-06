@@ -32,9 +32,9 @@ Each folder has its own `README.md` that explains how to install the tool and wh
 
 ## Try it online
 
-All six tools have a demo version that works as soon as you open the page: https://lewiseaxe.github.io/lab-office-automation-toolkit/
+All six tools have a demo version that works as soon as you open the page: https://lewiseaxe.github.io/lab-office-automation-toolkit/en/ (Chinese version: https://lewiseaxe.github.io/lab-office-automation-toolkit/)
 
-The demos live in `docs/`. The scheduler and knowledge base demos are generated from the production versions by [`tools/build_demo.py`](tools/build_demo.py): no back end, no login for the scheduler, experiment names replaced with placeholders such as 「實驗1」 (Experiment 1) and 「報告1」 (Report 1), and a few fictional records pre-loaded in the knowledge base. Data stays only in the visitor's own browser. The other four (literature digest, business card bot, morning briefing, folder organizer) need LINE, Gmail, AI or a Google account to actually run, so their demos are interactive screens simulated with fictional data.
+The demos live in `docs/`. The scheduler and knowledge base demos are generated from the production versions by [`tools/build_demo.py`](tools/build_demo.py): no back end, no login for the scheduler, experiment names replaced with placeholders such as Experiment 1 and Report 1, and a few fictional records pre-loaded in the knowledge base. Data stays only in the visitor's own browser. The other four (literature digest, business card bot, morning briefing, folder organizer) need LINE, Gmail, AI or a Google account to actually run, so their demos are interactive screens simulated with fictional data. The English demos in `docs/en/` are built from the Chinese ones: the scheduler and knowledge base pages are translated at build time from a table in `tools/i18n/`, so their logic stays identical.
 After changing the production version of the scheduler or the knowledge base, run this again to update those two demos:
 
 ```bash

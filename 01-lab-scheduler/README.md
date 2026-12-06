@@ -4,9 +4,9 @@
 
 An automatic scheduling tool for a lab: manage staff, experiments and shared instruments, generate the whole month's schedule with one click, then fine-tune it by drag and drop.
 
-> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/scheduler/) (all data is fictional, nothing to install).
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (about a minute, in English), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/scheduler/) (all data is fictional, nothing to install).
 >
-> [![Intro video](../docs/videos/scheduler.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#scheduler)
+> [![Intro video](../docs/videos/en/scheduler.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/#scheduler)
 
 ## Problem it solves
 

@@ -4,9 +4,9 @@
 
 **An automated assistant that sorts out your email, calendar and to-dos every morning.**
 
-> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/morning-briefing/) (all data is fictional, nothing to install).
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (about a minute, in English), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/morning-briefing/) (all data is fictional, nothing to install).
 >
-> [![Intro video](../docs/videos/morning-briefing.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#morning-briefing)
+> [![Intro video](../docs/videos/en/morning-briefing.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/#morning-briefing)
 
 > **This is an AI workflow example.** There is no code here, only the full instructions and rules given to an AI assistant (Claude).
 > The point is how the rules are set: how email is split into 4 categories, what triggers a reminder, and that the AI **may only write drafts and may not send email or change the calendar on its own** (see the 「安全規則」 (safety rules) section of `SKILL.md`, in Chinese).

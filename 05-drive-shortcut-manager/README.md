@@ -4,9 +4,9 @@
 
 Uses one Google Sheet as a control panel to manage folder numbering, shortcuts and the sorting of new files across an entire shared drive.
 
-> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/drive-organizer/) (all data is fictional, nothing to install).
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (about a minute, in English), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/drive-organizer/) (all data is fictional, nothing to install).
 >
-> [![Intro video](../docs/videos/drive-organizer.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#drive-organizer)
+> [![Intro video](../docs/videos/en/drive-organizer.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/en/#drive-organizer)
 
 > **Script or AI?** You can now also ask an AI assistant (for example Claude) to tidy up a Drive directly, and for ordinary tidying that is the fastest way.
 > The advantage of this scripted version: file permissions stay inside your own Google account at all times and are not handed to an AI or a third-party service, and every step is previewed first and can be undone.
