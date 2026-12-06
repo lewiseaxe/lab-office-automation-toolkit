@@ -3,18 +3,17 @@
 # Lab & Sales-Ops Automation Toolkit
 
 > Lab & sales-ops automation toolkit built on Google Apps Script, Google Sheets and plain HTML.
-> Four main tools that have been used in production at a genetic-testing lab (staff scheduling, a troubleshooting knowledge base, AI digests of literature and news, and a LINE bot that reads business cards), plus two AI workflow examples (a morning email briefing and Google Drive shortcut management).
+> Five tools already used daily at a genetic-testing lab and by the author (a troubleshooting knowledge base, AI digests of literature and news, a LINE bot that reads business cards, a morning email briefing, and Google Drive shortcut management), plus one — staff scheduling — currently in pilot.
 
 What these tools have in common: **they hand the repetitive, error-prone daily chores of a lab and a sales team over to code.** None of them needs a server of your own.
 Data lives in Google Sheets, the back end is Google Apps Script, and the front end is a single HTML file that can be hosted on a free static host such as Cloudflare Pages.
 
-## Main tools (4)
+## Main tools (3)
 
 Built around the actual workflows of the lab and the sales team, and used by the team every day.
 
 | # | Tool | Problem it solves | Tech |
 |---|---|---|---|
-| 01 | [Lab Scheduler](01-lab-scheduler/) | Manual monthly scheduling took 2–3 hours and had to account for skill levels, instrument capacity and the order in which experiments must run | Single-file HTML + Apps Script + Sheets |
 | 02 | [Lab Q&A Knowledge Base](02-lab-qa-knowledge-base/) | Fixes for instrument problems were scattered across personal notes and chats, so the same problem was looked up again and again | Single-file HTML + Apps Script + Sheets + NotebookLM |
 | 03 | [Knowledge Hub: AI Digests of Literature and News](03-knowledge-hub/) | Sales staff have no time to read large volumes of literature and industry news, and miss what competitors and government tenders are doing | Apps Script + Gemini API + RSS + Web App |
 | 06 | [Business Card LINE Bot](06-business-card-line-bot/) | Business cards sat in each person's phone; when a colleague left, the contact was lost and handovers could not find the right person | Apps Script + LINE Messaging API + Sheets |
@@ -27,6 +26,14 @@ Both of these jobs can now be given directly to an AI assistant (for example Cla
 |---|---|---|---|
 | 04 | [Morning Admin Briefing](04-morning-admin-briefing/) | A lot of time every morning goes into reading email, checking the calendar and working out how to reply | The full instructions and rules given to the AI: how email is classified, and what it may only draft and must never send itself |
 | 05 | [Drive Shortcut Manager](05-drive-shortcut-manager/) | The company's Drive folders are many and deep, files are hard to find, and moving folders risks putting things in the wrong place | The scripted version keeps file permissions inside your own Google account, which suits teams that do not want to hand their files to an AI; ordinary tidying can simply be given to an AI |
+
+## Currently piloting (1)
+
+Built, demoed, and being tried out at the lab — not yet the team's daily default.
+
+| # | Tool | Problem it solves | Tech |
+|---|---|---|---|
+| 01 | [Lab Scheduler](01-lab-scheduler/) | Manual monthly scheduling took 2–3 hours and had to account for skill levels, instrument capacity and the order in which experiments must run | Single-file HTML + Apps Script + Sheets |
 
 Each folder has its own `README.md` that explains how to install the tool and which settings to fill in.
 
