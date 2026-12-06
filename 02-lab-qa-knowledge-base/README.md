@@ -1,43 +1,49 @@
-# 02 Lab 問題知識庫
+**English** | [繁體中文](README.zh-TW.md)
 
-實驗室成員共用的儀器問題紀錄與查詢網頁：遇到錯誤代碼先搜尋，沒有就新增一筆，下一個人就不用重查。
+# 02 Lab Q&A Knowledge Base
 
-> 🎬 **先看影片、直接試玩**：點下面的圖看一兩分鐘的介紹影片，或 [打開線上試玩](https://lewiseaxe.github.io/lab-office-automation-toolkit/qa-knowledge-base/)（資料都是虛構的，不用安裝）。
+A web page shared by lab members for logging and looking up instrument problems: when you hit an error code, search first; if nothing is found, add a record, so the next person does not have to look it up again.
+
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/qa-knowledge-base/) (all data is fictional, nothing to install).
 >
-> [![介紹影片](../docs/videos/qa-knowledge-base.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#qa-knowledge-base)
+> [![Intro video](../docs/videos/qa-knowledge-base.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#qa-knowledge-base)
 
-## 解決的問題
+## Problem it solves
 
-儀器出問題的原因與解法原本散在個人筆記和聊天紀錄裡，同樣的錯誤一再重查、重問。
+The causes of and fixes for instrument problems used to be scattered across personal notes and chat history, so the same error was looked up and asked about again and again.
 
-## 功能（5 個頁籤）
+## Features (5 tabs)
 
-- **🔍 智慧搜尋**：全文關鍵字＋標籤篩選，跨欄位標示命中處
-- **🚨 待辦總攬**：列出「待處理」「確認中」的問題，自動算等待天數，依等待長短分色，原因未填的會標出
-- **📋 問題紀錄**：新增／編輯／刪除；欄位含錯誤代碼、嚴重程度、原因分析、解決方案、標籤、SOP 文件連結、狀態
-- **📚 NotebookLM**：直接開啟實驗室的 NotebookLM 筆記本，用 AI 問答查原廠 SOP
-- **⚙️ 設定**：使用說明、JSON 匯出備份、清除快取
+- **🔍 Smart search**: full-text keywords plus tag filters, with matches highlighted across fields
+- **🚨 Open issues overview**: lists problems that are 「待處理」 (pending) or 「確認中」 (under review), calculates the number of days waiting, color-codes by waiting time, and flags records with no cause filled in
+- **📋 Problem records**: add / edit / delete; fields include error code, severity, cause analysis, solution, tags, SOP document link and status
+- **📚 NotebookLM**: opens the lab's NotebookLM notebook directly, to look up the manufacturer's SOPs by asking the AI
+- **⚙️ Settings**: usage guide, JSON export for backup, clear cache
 
-## 架構
+## Architecture
 
 ```
-index.html（單一檔案，放靜態網站空間）
-   ├─ localStorage：本機快取
-   ├─ apps-script/Code.gs ⇄ Google 試算表「知識庫」分頁
-   └─ NotebookLM（外部連結）
+index.html (single file, hosted on a static host)
+   ├─ localStorage: local cache
+   ├─ apps-script/Code.gs ⇄ Google Sheets tab 「知識庫」
+   └─ NotebookLM (external link)
 ```
 
-## 安裝
+The tab name 「知識庫」 (knowledge base) is used by the code and must stay as it is.
 
-1. 建一份 Google 試算表，開 Apps Script，貼上 `apps-script/Code.gs`。
-2. 部署成網頁應用程式，複製 `/exec` 網址；用瀏覽器開 `你的網址/exec?action=ping`，看到 `{"ok":true,"pong":true}` 就是通了。
-3. `index.html` 裡：
-   - `DEFAULT_GAS_URL` 換成你的 `/exec` 網址
-   - `YOUR_SPREADSHEET_ID` 換成試算表 ID
-   - `YOUR_NOTEBOOK_ID` 換成你的 NotebookLM 筆記本網址
-4. 上傳 `index.html` 到靜態網站空間。
+## Installation
 
-公開版已清空畫面上原本的問題紀錄；網頁載入時會從你自己的試算表抓資料。
+> Note: the tool's user interface, the sheet tab names and the code comments are in Traditional Chinese.
 
-> 註：網頁裡有一段從瀏覽器直接呼叫 Claude API 的 AI 輔助功能，程式裡沒有放金鑰，所以公開版這個功能不會動。
-> 如果要啟用，請改成由 Apps Script 後端代為呼叫，金鑰放在指令碼屬性。不要把金鑰寫進前端 HTML，任何人都看得到。
+1. Create a Google Sheet, open Apps Script, and paste in `apps-script/Code.gs`.
+2. Deploy as a web app and copy the `/exec` URL. Open `your-url/exec?action=ping` in a browser; if the response starts with `{"ok":true,"pong":true`, it is working.
+3. In `index.html`:
+   - Replace `DEFAULT_GAS_URL` with your `/exec` URL
+   - Replace `YOUR_SPREADSHEET_ID` with the spreadsheet ID
+   - Replace `YOUR_NOTEBOOK_ID` with the ID from your NotebookLM notebook URL
+4. Upload `index.html` to a static host.
+
+The problem records originally shown on the page have been cleared in this public version; when the page loads, it fetches data from your own spreadsheet.
+
+> Note: the page contains an AI-assist feature that calls the Claude API directly from the browser. No key is included in the code, so this feature does not work in the public version.
+> To enable it, change it so the Apps Script back end makes the call, with the key stored in Script Properties. Do not put the key in the front-end HTML, where anyone can see it.

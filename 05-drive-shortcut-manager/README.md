@@ -1,44 +1,48 @@
-# 05 雲端硬碟捷徑管理
+**English** | [繁體中文](README.zh-TW.md)
 
-用一份 Google 試算表當控制台，管理整個共用雲端硬碟的資料夾編號、捷徑和新檔分類。
+# 05 Drive Shortcut Manager
 
-> 🎬 **先看影片、直接試玩**：點下面的圖看一兩分鐘的介紹影片，或 [打開線上試玩](https://lewiseaxe.github.io/lab-office-automation-toolkit/drive-organizer/)（資料都是虛構的，不用安裝）。
+Uses one Google Sheet as a control panel to manage folder numbering, shortcuts and the sorting of new files across an entire shared drive.
+
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/drive-organizer/) (all data is fictional, nothing to install).
 >
-> [![介紹影片](../docs/videos/drive-organizer.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#drive-organizer)
+> [![Intro video](../docs/videos/drive-organizer.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#drive-organizer)
 
-> **程式版還是交給 AI？** 現在也可以請 AI 助理（例如 Claude）直接整理雲端硬碟，一般整理這樣最快。
-> 這個程式版的好處是：檔案權限一直留在你自己的 Google 帳號裡，不用交給 AI 或第三方服務，每一步都先預覽、可以復原。
-> 檔案比較敏感、或公司規定不能把雲端硬碟交給外部工具時，用這個版本。
+> **Script or AI?** You can now also ask an AI assistant (for example Claude) to tidy up a Drive directly, and for ordinary tidying that is the fastest way.
+> The advantage of this scripted version: file permissions stay inside your own Google account at all times and are not handed to an AI or a third-party service, and every step is previewed first and can be undone.
+> Use this version when the files are more sensitive, or when company rules do not allow giving Drive access to external tools.
 
-## 解決的問題
+## Problem it solves
 
-公司雲端硬碟資料夾又多又深，同一份文宣要同時出現在「依產品分類」和「依客戶分類」兩個地方；資料夾要重新編號時，又怕搬錯、搬丟。
+The company Drive has many deeply nested folders, and the same marketing file has to appear in two places at once, "by product" and "by customer". When folders need renumbering, there is also the worry of moving things to the wrong place or losing them.
 
-## 功能
+## Features
 
-- **一鍵重編資料夾**：先備份 → 預覽（dry-run）→ 驗證 → 執行 → 完整重掃，可 Undo 最近一次
-- **舊路徑自動翻譯**：重編後，程式裡寫的舊路徑會自動對到新位置
-- **捷徑自動建立**：產品簡報母檔 → 各品項資料夾捷徑；客戶客製文宣 → 品項分類軸捷徑
-- **智慧收件匣**：新檔依關鍵字自動分到對的資料夾，保留搬移紀錄
-- **每日自動同步、定時觸發器管理**
-- **每週維護、按鈕健檢、關鍵路徑診斷**
-- **控制台分頁**：勾選即執行，不用打開程式碼
+- **One-click folder renumbering**: back up → preview (dry-run) → validate → execute → full rescan; the most recent run can be undone
+- **Automatic remapping of old paths**: after renumbering, old paths written in the code are mapped to the new locations automatically
+- **Automatic shortcut creation**: product presentation master files → shortcuts in each product-item folder; customer-specific marketing files → shortcuts under the by-product folder tree
+- **Smart inbox**: new files are sorted into the right folder by keyword, with a log of every move
+- **Daily automatic sync and time-based trigger management**
+- **Weekly maintenance, button health check, key-path diagnostics**
+- **Control panel tab**: tick a checkbox to run an action, without opening the code
 
-## 檔案
+## Files
 
-| 檔案 | 說明 |
+| File | Description |
 |---|---|
-| `apps-script/ShortcutManager.gs` | 完整主程式，整份貼進 Apps Script |
-| `apps-script/Addon.gs` | 增補：檔案建議、說明超連結、分頁精簡；**接在主程式最後面** |
+| `apps-script/ShortcutManager.gs` | The complete main script; paste the whole file into Apps Script |
+| `apps-script/Addon.gs` | Supplementary script: file suggestions, help hyperlinks, tab clean-up; **goes after the end of the main script** |
 
-## 安裝
+## Installation
 
-1. 建一份試算表 → Apps Script → 貼上 `ShortcutManager.gs`，再把 `Addon.gs` 貼在最後面（或另開一個檔案）。
-2. 把 `ROOT_FOLDER_ID` 換成你的共用雲端硬碟根資料夾 ID。
-3. 重新整理試算表 → 選單「🎯 工具 → 🛠️ 初始化控制台」。
-4. 選單「⏰ 安裝每日自動觸發」只要裝一次。
+> Note: the tool's user interface, the sheet tab names and the code comments are in Traditional Chinese. Menu names are quoted here in Chinese so they match what you see on screen.
 
-## 調整成你的資料夾結構
+1. Create a spreadsheet → Apps Script → paste in `ShortcutManager.gs`, then paste `Addon.gs` at the end (or put it in a separate file).
+2. Replace `ROOT_FOLDER_ID` with the root folder ID of your shared drive.
+3. Reload the spreadsheet → menu 「🎯 工具 → 🔄 重建 / 整理版面 → 🛠️ 初始化控制台（建分頁+裝勾選觸發器）」 (Tools → Rebuild / tidy layout → Initialize control panel).
+4. Run 「🎯 工具 → ⏰ 自動化設定 → 安裝每日 03:00 同步」 (Tools → Automation settings → Install daily 03:00 sync) once.
 
-`DM_FILE_MAP`（文宣檔名對照）、`HOSPITAL_PRODUCT_DM_MAP`（客戶 ↔ 品項）、品項關鍵字清單都是示範內容。
-請改成你自己的資料夾名稱與規則；資料夾命名慣例是「編號_名稱」，例如 `3.001_範例醫院A`、`05~07_產品05 1.0~3.0`。
+## Adapting it to your folder structure
+
+`DM_FILE_MAP` (marketing file name mapping), `HOSPITAL_PRODUCT_DM_MAP` (customer ↔ product item) and the product-item keyword lists are all demo content.
+Change them to your own folder names and rules. The folder naming convention is "number_name", for example `3.001_範例醫院A` (Example Hospital A) and `05~07_產品05 1.0~3.0` (Product 05 1.0–3.0).

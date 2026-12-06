@@ -1,192 +1,196 @@
-# 晨間行政簡報 Skill
+**English** | [繁體中文](README.zh-TW.md)
 
-**一個自動化助理，幫你每天早上整理郵件、日曆和待辦事項。**
+# 04 Morning Admin Briefing (AI skill)
 
-> 🎬 **先看影片、直接試玩**：點下面的圖看一兩分鐘的介紹影片，或 [打開線上試玩](https://lewiseaxe.github.io/lab-office-automation-toolkit/morning-briefing/)（資料都是虛構的，不用安裝）。
+**An automated assistant that sorts out your email, calendar and to-dos every morning.**
+
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/morning-briefing/) (all data is fictional, nothing to install).
 >
-> [![介紹影片](../docs/videos/morning-briefing.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#morning-briefing)
+> [![Intro video](../docs/videos/morning-briefing.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#morning-briefing)
 
-> **這是 AI 工作流範例。** 這裡沒有程式，只有交給 AI 助理（Claude）的完整指令與規則。
-> 重點是規則怎麼定：信件怎麼分 4 類、哪些要提醒、AI **只能擬草稿、不能自己寄信或改行事曆**（見 `SKILL.md` 的限制段落）。
+> **This is an AI workflow example.** There is no code here, only the full instructions and rules given to an AI assistant (Claude).
+> The point is how the rules are set: how email is split into 4 categories, what triggers a reminder, and that the AI **may only write drafts and may not send email or change the calendar on its own** (see the 「安全規則」 (safety rules) section of `SKILL.md`, in Chinese).
 
-## 🎯 這個 Skill 做什麼？
+> Note: `SKILL.md` and the other guides in this folder, including the prompt itself, are written in Traditional Chinese, and the briefing is produced in Traditional Chinese.
 
-- 📧 **自動整理 Gmail**：將新郵件分成 4 類（需要回覆、重要文件、時效性資訊、可忽略）
-- 📅 **整合 Google Calendar**：列出今日和明日行程，比對郵件中提到的事件
-- ✍️ **擬回覆草稿**：為最重要的 5 封郵件自動起草專業回覆
-- ✅ **產出待辦清單**：一份表格，列出今日需要處理的行政事項
+## 🎯 What does this Skill do?
 
-## 🚀 快速開始（3 分鐘）
+- 📧 **Sorts Gmail automatically**: puts new email into 4 categories (needs reply, important documents, time-sensitive, can ignore)
+- 📅 **Integrates Google Calendar**: lists today's and tomorrow's events and matches them against events mentioned in email
+- ✍️ **Drafts replies**: automatically drafts professional replies for the 5 most important emails
+- ✅ **Produces a to-do list**: one table listing the admin items to handle today
 
-### 1. 連接 Gmail 和 Google Calendar
+## 🚀 Quick start (3 minutes)
+
+### 1. Connect Gmail and Google Calendar
 ```
 Claude Code → Settings → Connectors → Connect Gmail + Google Calendar
 ```
 
-### 2. 建立排程任務
+### 2. Create a scheduled task
 ```
 Claude Code → Scheduled → Create New Task
 - Task ID: morning-admin-brief
-- Cron: 0 8 * * *  (每天早上 8:00)
-- Prompt: (複製 SKILL.md 中的完整提示詞)
+- Cron: 0 8 * * *  (every day at 8:00 am)
+- Prompt: (copy the full prompt from SKILL.md)
 ```
 
-### 3. Done！
-每天早上 8:00 自動產出簡報。
+### 3. Done!
+The briefing is produced automatically every day at 8:00 am.
 
-**詳細步驟** → 見 `QUICKSTART.md`
+**Detailed steps** → see `QUICKSTART.md` (in Chinese)
 
-## 📂 檔案說明
+## 📂 Files
 
-| 檔案 | 用途 |
+| File | Purpose |
 |------|------|
-| **SKILL.md** | Skill 核心定義 + 完整提示詞 + FAQ |
-| **QUICKSTART.md** | 30 秒快速安裝指南 |
-| **README.md** | 這個檔案 |
-| **ADVANCED.md** | 進階設定和客製化 |
+| **SKILL.md** | Core Skill definition + full prompt + FAQ (in Chinese) |
+| **QUICKSTART.md** | 30-second quick install guide (in Chinese) |
+| **README.md** | This file |
+| **ADVANCED.md** | Advanced settings and customization (in Chinese) |
 
-## 💡 核心功能
+## 💡 Core features
 
-### 郵件分類（4 大類）
+### Email classification (4 categories)
 
-| 標籤 | 說明 | 例子 |
+| Label | Description | Examples |
 |------|------|------|
-| 🔴 需要回覆 | 必須親自回應 | 審稿邀請、合作邀約、IRB 結果 |
-| 📎 重要文件 | 含重要附件 | 合約、發票、論文稿 |
-| 📅 時效性 | 有截止日期 | 繳費通知、會議時間變更 |
-| 🗑️ 可忽略 | 電子報、廣告 | 只計數不列詳情 |
+| 🔴 Needs reply | Must be answered personally | Review invitations, collaboration proposals, IRB results |
+| 📎 Important documents | Contains important attachments | Contracts, invoices, manuscript drafts |
+| 📅 Time-sensitive | Has a deadline | Payment notices, meeting time changes |
+| 🗑️ Can ignore | Newsletters, advertising | Counted only, no details listed |
 
-### 回覆草稿
+### Reply drafts
 
-Skill 自動為最重要的 5 封郵件擬好回覆草稿：
-- **中文信用繁體中文回**
-- **英文信用英文回**
-- **只擬稿，絕不自動寄送**
+The Skill automatically drafts replies for the 5 most important emails:
+- **Chinese emails are answered in Traditional Chinese**
+- **English emails are answered in English**
+- **Drafts only, never sent automatically**
 
-### 待辦清單
+### To-do list
 
-一份表格，方便你快速掌握今日要處理的事項：
+One table so you can quickly see what needs handling today:
 
 ```
-| 事項 | 來源 | 建議做法 | 急迫 |
+| Item | Source | Suggested action | Urgency |
 |-----|-----|--------|-----|
-| 回覆審稿邀請 | 信件 | 草擬回覆 | 🔴高 |
-| 簽署合約 | 信件附件 | 打印簽名 | 🟡中 |
-| 參加 2pm 會議 | 日曆 | 準時加入 | 🟢低 |
+| Reply to review invitation | Email | Draft a reply | 🔴 High |
+| Sign contract | Email attachment | Print and sign | 🟡 Medium |
+| Attend 2pm meeting | Calendar | Join on time | 🟢 Low |
 ```
 
-## 🎛️ 支援模式
+## 🎛️ Supported modes
 
-### 1. 自動排程（推薦）
-- ✅ 每天固定時間執行（例如每天早上 8:00）
-- ✅ 無須手動干預
-- ✅ 第一次執行會要求授權，之後自動
+### 1. Automatic schedule (recommended)
+- ✅ Runs at a fixed time every day (for example 8:00 am)
+- ✅ No manual intervention needed
+- ✅ Asks for authorization on the first run, automatic afterwards
 
-### 2. 手動執行
-- ✅ 隨時按「Run Now」立即產出
-- ✅ 用於臨時檢視或測試
+### 2. Manual run
+- ✅ Press "Run Now" at any time to produce a briefing immediately
+- ✅ For ad-hoc checks or testing
 
-## 🔒 隱私與安全
+## 🔒 Privacy and security
 
-- ✅ **只讀取**：不能寄送郵件、刪除郵件、修改日曆
-- ✅ **本地處理**：所有資訊在你的 Claude Code 中處理，不外傳
-- ✅ **可隨時停用**：刪除排程任務即可停用
+- ✅ **Read and draft only**: cannot send or delete email, or change the calendar
+- ✅ **No third-party forwarding**: content is processed by Claude through your own connectors; the skill sends nothing anywhere else
+- ✅ **Can be turned off at any time**: delete the scheduled task to stop it
 
-## ❓ 常見問題
+## ❓ FAQ
 
-**Q: 簡報多久產出一次？**
-> A: 按你設定的排程。預設每天早上 8:00。可自行改時間。
+**Q: How often is the briefing produced?**
+> A: According to the schedule you set. The default is every day at 8:00 am. You can change the time yourself.
 
-**Q: 會自動寄送郵件嗎？**
-> A: 不會。只擬稿，你決定是否寄送。
+**Q: Will it send email automatically?**
+> A: No. It only drafts; you decide whether to send.
 
-**Q: 支援哪些語言？**
-> A: 目前繁體中文。英文郵件的回覆會用英文擬稿。
+**Q: Which languages are supported?**
+> A: Currently Traditional Chinese. Replies to English emails are drafted in English.
 
-**Q: 可以改分類標準嗎？**
-> A: 可以。編輯排程任務的 Prompt，修改「分類整理」段落。
+**Q: Can I change the classification criteria?**
+> A: Yes. Edit the scheduled task's Prompt and modify the 「分類整理」 (classification) section.
 
-**Q: 簡報可以發送到 Slack 或 Email 嗎？**
-> A: 目前不行。可手動複製貼到 Slack、Word 等工具。
+**Q: Can the briefing be sent to Slack or email?**
+> A: Not at the moment. You can copy and paste it manually into Slack, Word or other tools.
 
-**更多 FAQ** → 見 `SKILL.md`
+**More FAQ** → see `SKILL.md` (in Chinese)
 
-## 🔧 進階設定
+## 🔧 Advanced settings
 
-### 改執行時間
-編輯 Cron Expression：
-- `0 7 * * *` → 早上 7:00
-- `0 14 * * *` → 下午 2:00
-- `0 8 * * 1-5` → 只在工作日
+### Change the run time
+Edit the Cron Expression:
+- `0 7 * * *` → 7:00 am
+- `0 14 * * *` → 2:00 pm
+- `0 8 * * 1-5` → weekdays only
 
-### 改回覆草稿數量
-編輯 Prompt 中的「最多 5 封」→ 改成你想要的數字
+### Change the number of reply drafts
+In the Prompt, edit 「最多 5 封」 ("at most 5 emails") → change it to the number you want
 
-### 增加新的郵件類別
-編輯「分類整理」段落，增加新類別（例如「🎯 客戶相關」）
+### Add a new email category
+Edit the 「分類整理」 (classification) section and add a new category (for example 「🎯 客戶相關」 "Customer-related")
 
-**詳見 `ADVANCED.md`**
+**See `ADVANCED.md` for details** (in Chinese)
 
-## 📊 工作流程
+## 📊 Workflow
 
 ```
-每天 8:00
+Every day at 8:00
    ↓
-Gmail Connector 取得最近 24hr 的郵件
+Gmail Connector fetches email from the last 24 hours
    ↓
-Google Calendar Connector 取得今日/明日行程
+Google Calendar Connector fetches today's / tomorrow's events
    ↓
-AI 分析 + 分類 + 擬草稿
+AI analyzes + classifies + drafts replies
    ↓
-產出 Markdown 簡報
+Produces a Markdown briefing
    ↓
-你看簡報，決定要回覆哪些郵件 ✅
+You read the briefing and decide which emails to reply to ✅
 ```
 
-## 🎓 使用場景
+## 🎓 Use cases
 
-| 職業 | 場景 |
+| Occupation | Scenario |
 |------|------|
-| 🎓 學者/教授 | 整理學生郵件、審稿邀請、會議通知 |
-| 🏥 醫療專業 | 追蹤患者相關郵件、研究合作邀請、行政通知 |
-| 💼 企業主 | 快速掌握重要客戶郵件和會議 |
-| 👨‍💼 經理人 | 整理團隊郵件、會議時間、截止日期 |
-| 📱 新聞/編輯 | 追蹤投稿、編輯意見、發稿截止 |
+| 🎓 Academics / professors | Sorting student email, review invitations, meeting notices |
+| 🏥 Healthcare professionals | Tracking patient-related email, research collaboration invitations, admin notices |
+| 💼 Business owners | Quickly catching important customer email and meetings |
+| 👨‍💼 Managers | Sorting team email, meeting times, deadlines |
+| 📱 Journalists / editors | Tracking submissions, editorial comments, publication deadlines |
 
-## 🐛 問題排查
+## 🐛 Troubleshooting
 
-**簡報是空的**
-- → 檢查是否有新郵件（Skill 只讀 24hr 內的新信）
-- → 檢查 Gmail 連接器是否已連接
+**The briefing is empty**
+- → Check whether there is any new email (the Skill reads email from the last 24 hours plus unread email, up to 50)
+- → Check whether the Gmail connector is connected
 
-**出現「連接器尚未連接」**
-- → 進入 Settings → Connectors 連接 Gmail 和 Calendar
+**"Connector not connected" appears**
+- → Go to Settings → Connectors and connect Gmail and Calendar
 
-**第一次執行很慢**
-- → 正常。第一次會有工具授權提示，之後會變快
+**The first run is slow**
+- → This is normal. The first run shows tool authorization prompts; later runs are faster
 
-**郵件分類不對**
-- → AI 有時判斷不完美，可手動檢視郵件確認
+**Email is classified incorrectly**
+- → The AI's judgment is sometimes imperfect; check the email manually to confirm
 
-## 📝 版本
+## 📝 Version
 
 **v1.0 (2026-07-23)**
-- ✨ 首個版本，包含 Gmail + Calendar 整合、郵件分類、草稿擬定
+- ✨ First version, including Gmail + Calendar integration, email classification and reply drafting
 
-## 📄 許可
+## 📄 License
 
-開源提供，可自由分享與修改。
-
----
-
-## 📖 更多資訊
-
-- **快速開始** → `QUICKSTART.md`（3 分鐘快速安裝）
-- **完整說明** → `SKILL.md`（功能、提示詞、進階設定、FAQ）
-- **進階設定** → `ADVANCED.md`（客製化指南）
+MIT, see the [LICENSE](../LICENSE) in the repository root.
 
 ---
 
-**準備好了嗎？** 打開 `QUICKSTART.md` 開始 30 秒快速安裝。
+## 📖 More information
 
-享受每天早上自動產出的清爽簡報吧！ ☕ 📧 ✅
+- **Quick start** → `QUICKSTART.md` (30-second quick install; in Chinese)
+- **Full documentation** → `SKILL.md` (features, prompt, advanced settings, FAQ; in Chinese)
+- **Advanced settings** → `ADVANCED.md` (customization guide; in Chinese)
+
+---
+
+**Ready?** Open `QUICKSTART.md` to start the 30-second quick install.
+
+Enjoy a clean briefing produced automatically every morning! ☕ 📧 ✅

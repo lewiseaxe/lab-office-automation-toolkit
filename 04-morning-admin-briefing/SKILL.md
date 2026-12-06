@@ -176,7 +176,7 @@ description: 每日整理 Gmail 信件、Google 日曆行程，產出一份執�
 ## 隱私與安全
 
 - ✅ **只讀取，不修改**：Skill 只能讀取 Gmail 和 Google Calendar 中的信息，無法寄送郵件或修改事件
-- ✅ **無資料外傳**：所有資訊只在你的 Claude Code 環境中處理，不上傳到外部伺服器
+- ✅ **不轉給第三方**：內容由 Claude 透過你自己的連接器處理，這個 skill 不會把資料送到其他地方
 - ✅ **可隨時停用**：若不需要此 Skill，可直接刪除排程任務或在 Connectors 中斷開 Gmail/Calendar 連接
 
 ---

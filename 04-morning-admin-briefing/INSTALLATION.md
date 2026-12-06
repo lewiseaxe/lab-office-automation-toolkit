@@ -10,7 +10,7 @@
 morning-admin-briefing/
 ├── SKILL.md          — Skill 核心（含完整提示詞）
 ├── QUICKSTART.md     — 快速開始指南
-├── README.md         — 功能總覽
+├── README.zh-TW.md         — 功能總覽
 ├── ADVANCED.md       — 進階設定
 ├── INDEX.md          — 檔案導航
 └── INSTALLATION.md   — 本檔案
@@ -41,7 +41,7 @@ morning-admin-briefing/
 
 ### 方式 2：詳細版（先讀說明後安裝）
 
-1. 先讀 `README.md` 瞭解功能（5 分鐘）
+1. 先讀 `README.zh-TW.md` 瞭解功能（5 分鐘）
 2. 再讀 `QUICKSTART.md` 的詳細步驟（10 分鐘）
 3. 按照 `QUICKSTART.md` 安裝（10 分鐘）
 4. 完成！

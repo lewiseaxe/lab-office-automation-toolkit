@@ -1,47 +1,51 @@
-# 03 知識中心：文獻與新聞 AI 摘要
+**English** | [繁體中文](README.zh-TW.md)
 
-24 小時自動抓文獻與產業新聞，用 Gemini 摘要成業務看得懂、拿得出口的重點，每週一寄出知識週報。
+# 03 Knowledge Hub: AI Digests of Literature and News
 
-> 🎬 **先看影片、直接試玩**：點下面的圖看一兩分鐘的介紹影片，或 [打開線上試玩](https://lewiseaxe.github.io/lab-office-automation-toolkit/literature-digest/)（資料都是虛構的，不用安裝）。
+Collects literature and industry news automatically around the clock, uses Gemini to summarize them into key points sales staff can understand and use in customer conversations, and sends a weekly knowledge digest every Monday.
+
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/literature-digest/) (all data is fictional, nothing to install).
 >
-> [![介紹影片](../docs/videos/literature-digest.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#literature-digest)
+> [![Intro video](../docs/videos/literature-digest.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#literature-digest)
 
-## 解決的問題
+## Problem it solves
 
-業務與行銷要消化大量醫學文獻和市場新聞，人工閱讀摘要很花時間；競品、法規與政府標案動態也難即時掌握。
+Sales and marketing have to digest large volumes of medical literature and market news, and reading and summarizing by hand takes a lot of time. Competitor, regulatory and government tender developments are also hard to follow in time.
 
-## 功能
+## Features
 
-- **雙引擎**：
-  - 文獻：把 PDF 丟進雲端硬碟「進件」資料夾 → AI 自動命名、摘要重點數據、整理醫師可能問的問題 → 寫入「文獻新知庫」
-  - 新聞：讀試算表「RSS設定」分頁的 RSS 清單（PubMed、期刊、Google News、政府網站）→ 寫入「市場情報站」
-- **先過關鍵字閘門再叫 AI**：不相關的新聞直接丟掉，省 AI 配額，也減少雜訊
-- **業務對話切入點**：每則新聞附一句可以直接對客戶說的破冰話題
-- **防重複**：標題正規化、近似重複判定
-- **政府標案雷達**：用 RSS 追蹤標案關鍵字，寫入「政府標案」分頁
-- **Web App**：手機可用的搜尋介面，分頁、標籤快篩、一鍵複製
-- **知識週報**：每週一自動寄出本週新增的文獻、新聞與標案
+- **Two engines**:
+  - Literature: drop a PDF into the Drive "inbox" folder → the AI names it, summarizes the key data and lists questions a doctor might ask → written to the 「文獻新知庫」 (literature library) tab
+  - News: reads the RSS list in the 「RSS設定」 (RSS settings) tab of the spreadsheet (PubMed, journals, Google News, government sites) → written to the 「市場情報站」 (market intelligence) tab
+- **Keyword gate before calling the AI**: unrelated news is dropped straight away, which saves AI quota and reduces noise
+- **Sales conversation openers**: each news item comes with one line that can be used as an ice-breaker with a customer
+- **De-duplication**: title normalization and near-duplicate detection
+- **Government tender radar**: tracks tender keywords via RSS and writes to the 「政府標案」 (government tenders) tab
+- **Web App**: a search interface that works on a phone, with tabs, quick tag filters and one-click copy
+- **Weekly knowledge digest**: every Monday, automatically emails the literature, news and tenders added that week
 
-## 檔案
+## Files
 
-| 檔案 | 說明 |
+| File | Description |
 |---|---|
-| `apps-script/Code.gs` | 主程式（CONFIG 集中在最上面） |
-| `apps-script/WebApp.html` | 搜尋介面 |
-| `data/RSS_import.tsv` | 範例 RSS 清單，可整份貼進「RSS設定」分頁 |
-| `data/標案RSS_import.tsv` | 範例政府標案 RSS 清單 |
-| `docs/` | 安裝與升級、PubMed RSS 建立教學、精選 RSS 清單、標案功能說明 |
+| `apps-script/Code.gs` | Main script (CONFIG is collected at the top) |
+| `apps-script/WebApp.html` | Search interface |
+| `data/RSS_import.tsv` | Sample RSS list; can be pasted as a whole into the 「RSS設定」 tab |
+| `data/標案RSS_import.tsv` | Sample government tender RSS list |
+| `docs/` | Installation and upgrade notes, how to create a PubMed RSS feed, a curated RSS list, and notes on the tender feature (in Chinese) |
 
-## 安裝重點
+## Installation highlights
 
-1. 試算表開 Apps Script，貼上 `Code.gs` 與 `WebApp.html`。
-2. `CONFIG` 裡填：`SHEET_ID`、`INBOX_FOLDER_ID`、`PROCESSED_FOLDER_ID`、`NOTIFY_EMAILS`、`WEBAPP_URL`。
-3. **Gemini API 金鑰不要寫進程式**：照 `docs/安裝與升級說明.md`，執行一次 `setApiKey('你的金鑰')` 存進指令碼屬性，然後把那行刪掉。
-4. 重新整理試算表 → 選單「🤖 AI 分析 → ⏰ 初始化排版與排程」。
+> Note: the tool's user interface, the sheet tab names and the code comments are in Traditional Chinese. Tab and menu names are quoted here in Chinese because the code uses them as they are.
 
-## 改成你的領域
+1. Open Apps Script from the spreadsheet and paste in `Code.gs` and `WebApp.html`.
+2. Fill in `CONFIG`: `SHEET_ID`, `INBOX_FOLDER_ID`, `PROCESSED_FOLDER_ID`, `NOTIFY_EMAILS`, `WEBAPP_URL`.
+3. **Do not write the Gemini API key into the code**: follow `docs/安裝與升級說明.md` (in Chinese), run `setApiKey('your-key')` once to store it in Script Properties, then delete that line.
+4. Reload the spreadsheet → menu 「🤖 AI 分析 → ⏰ 初始化排版與排程」 (AI analysis → Initialize layout and triggers).
 
-`Code.gs` 是通用範本：產品線一律用代稱「產品A～產品F」，關鍵字是「產品A關鍵字1」這類佔位字，RSS 範例網址是 `example.com`。
-上線前請搜尋「產品A」「競品A」「本公司的產品」「example.com」，換成你自己的產品、關鍵字、競爭對手與 RSS 來源。
-要改的地方有四處：`CONFIG.INCLUDE_KEYWORDS`（關鍵字閘門）、`detectProductTag` / `detectBidTag`（自動貼產品標籤）、四段 AI 提示詞（`build...Prompt`）、`data/` 的兩份 RSS 清單。
-免費層與付費層的參數對照表在 `CONFIG` 上方。
+## Adapting it to your domain
+
+`Code.gs` is a generic template: product lines use the placeholders 「產品A～產品F」 (Product A to Product F), keywords are placeholder strings such as 「產品A關鍵字1」 (Product A keyword 1), and the sample RSS URLs are `example.com`.
+Before going live, search for 「產品A」, 「競品A」 (Competitor A), 「本公司的產品」 (our company's product) and `example.com`, and replace them with your own products, keywords, competitors and RSS sources.
+There are four places to change: `CONFIG.INCLUDE_KEYWORDS` (the keyword gate), `detectProductTag` / `detectBidTag` (automatic product tagging), the four AI prompts (`build...Prompt`), and the two RSS lists in `data/`.
+A comparison table of free-tier and paid-tier parameters is located above `CONFIG`.

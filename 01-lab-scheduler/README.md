@@ -1,48 +1,54 @@
-# 01 Lab 排班系統
+**English** | [繁體中文](README.zh-TW.md)
 
-實驗室的自動排班工具：管理人員、實驗項目、共用儀器，按一下就排出整個月的班，再用拖拉微調。
+# 01 Lab Scheduler
 
-> 🎬 **先看影片、直接試玩**：點下面的圖看一兩分鐘的介紹影片，或 [打開線上試玩](https://lewiseaxe.github.io/lab-office-automation-toolkit/scheduler/)（資料都是虛構的，不用安裝）。
+An automatic scheduling tool for a lab: manage staff, experiments and shared instruments, generate the whole month's schedule with one click, then fine-tune it by drag and drop.
+
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/scheduler/) (all data is fictional, nothing to install).
 >
-> [![介紹影片](../docs/videos/scheduler.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#scheduler)
+> [![Intro video](../docs/videos/scheduler.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#scheduler)
 
-## 解決的問題
+## Problem it solves
 
-原本每個月要人工整理 Excel 排班約 2–3 小時，而且要同時顧到：
-- 每個人的技能等級（新進、二級、三級）、平日班／週末班、請假或長假
-- 實驗之間的前後順序（例如先前處理 DNA，才能做 PCR，再做定序）
-- 共用儀器每天能跑幾批、哪天停機
+Scheduling used to mean about 2–3 hours of manual work in Excel every month, while keeping track of all of the following at once:
+- Each person's skill level (new hire / level 1, level 2, level 3), weekday / weekend shifts, and leave or long leave
+- The order between experiments (for example, DNA pre-processing must come before PCR, and PCR before sequencing)
+- How many batches each shared instrument can run per day, and which days it is down
 
-## 功能
+## Features
 
-- **自動排班引擎**：依「輪流 → 避免爆工時 → 個人專長 → 等級 → 當日工時」五層權重派工，以工時平衡為主
-- **沙漏型依賴流程**：實驗項目可設定前置條件（全部完成或任一完成）、可同人執行的群組
-- **共用儀器容量**：每日可跑批數、停機日
-- **雙視角**：月曆檢視、人員矩陣檢視；可拖拉調整
-- **排班異動備註**：自動偵測＋手動補充
-- **雲端同步**：讀寫 Google 試算表，可自動備份與還原
+- **Automatic scheduling engine**: assigns work using six weighted layers, "rotation → avoid excessive hours → primary owner → personal specialty → level match → hours that day", with balanced working hours as the main goal
+- **Hourglass-shaped dependency workflow**: each experiment can have prerequisites (all completed, or any one completed) and can be grouped so that one person runs the whole group
+- **Shared instrument capacity**: batches per day, downtime days
+- **Two views**: calendar view and staff matrix view; both support drag and drop
+- **Schedule change notes**: detected automatically, with manual additions
+- **Cloud sync**: reads from and writes to Google Sheets, with automatic backup and restore
 
-## 架構
+## Architecture
 
 ```
-index.html（單一檔案前端，放 Cloudflare Pages 等靜態空間）
+index.html (single-file front end, hosted on a static host such as Cloudflare Pages)
    ⇅  fetch
-apps-script/Code.gs（Google Apps Script Web App）
+apps-script/Code.gs (Google Apps Script Web App)
    ⇅
-Google 試算表：人員資料、實驗項目、排班_YYYY_MM、排班總表
+Google Sheets tabs: 人員資料, 實驗項目, 排班_YYYY_MM, 排班總表
 ```
 
-## 安裝
+The tab names are used by the code and must stay as they are: 人員資料 (staff), 實驗項目 (experiments), 排班_YYYY_MM (schedule for one month), 排班總表 (master schedule).
 
-1. 建一份 Google 試算表，開 Apps Script，貼上 `apps-script/Code.gs`。
-2. 把 `SPREADSHEET_ID` 換成這份試算表的 ID。
-3. 部署成網頁應用程式（執行身分：我；存取：所有人），複製 `/exec` 網址。
-4. 打開 `index.html`，把 `DEFAULT_GAS_URL` 換成上一步的網址；試算表連結裡的 `YOUR_SPREADSHEET_ID` 也一起換。
-5. 把 `index.html` 上傳到靜態網站空間。
-6. **登入帳密**：`index.html` 裡的 `admin`／`change-me` 只是示範用的前端擋門，看原始碼就看得到。正式使用請改成後端驗證，或把網址設成只限公司網域可開。
+## Installation
 
-## 內建的示範設定
+> Note: the tool's user interface, the sheet tab names and the code comments are in Traditional Chinese.
 
-程式內建一組示範設定：6 位人員（小A～小F，含一位「停用中」用來示範長假功能）、25 項實驗、2 台共用儀器。
-這組設定是從實際使用情境改寫的，人名已匿名，休假日期、帶新人這類個人細節也已拿掉；實驗項目改成「實驗1」「報告1」這類代稱，保留原本的先後順序與依賴關係，方便看懂怎麼設。
-實際使用時，在「👤 人員設定」與「實驗流程」頁改成你自己的人員和實驗即可。
+1. Create a Google Sheet, open Apps Script, and paste in `apps-script/Code.gs`.
+2. Replace `SPREADSHEET_ID` with the ID of that spreadsheet.
+3. Deploy as a web app (Execute as: Me; Who has access: Anyone) and copy the `/exec` URL.
+4. Open `index.html` and replace `DEFAULT_GAS_URL` with the URL from the previous step; also replace `YOUR_SPREADSHEET_ID` in the spreadsheet link.
+5. Upload `index.html` to a static host.
+6. **Login credentials**: the `admin` / `change-me` in `index.html` is only a demo front-end gate, and anyone can see it in the page source. For real use, switch to back-end authentication, or restrict the URL to your company domain.
+
+## Built-in demo configuration
+
+The code ships with a demo configuration: 6 staff members (小A to 小F, i.e. Staff A to Staff F, including one marked 「停用中」 "inactive" to demonstrate the long-leave feature), 25 experiments and 2 shared instruments.
+This configuration was adapted from the real usage scenario. Names are anonymized, and personal details such as leave dates and who is mentoring a new hire were removed. Experiments were renamed to placeholders such as 「實驗1」 (Experiment 1) and 「報告1」 (Report 1), keeping the original order and dependencies so the setup is easy to follow.
+For real use, change them to your own staff and experiments on the 「👤 人員設定」 (Staff settings) and 「實驗流程」 (Experiment workflow) pages.

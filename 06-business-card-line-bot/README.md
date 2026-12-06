@@ -1,53 +1,57 @@
-# 06 名片辨識 LINE 機器人（名片小幫手）
+**English** | [繁體中文](README.zh-TW.md)
 
-在 LINE 拍名片就自動辨識、存進全公司共用的名片資料庫；同事找人、交接都查得到。
+# 06 Business Card LINE Bot (名片小幫手, "Business Card Helper")
 
-> 🎬 **先看影片、直接試玩**：點下面的圖看一兩分鐘的介紹影片，或 [打開線上試玩](https://lewiseaxe.github.io/lab-office-automation-toolkit/business-card-bot/)（資料都是虛構的，不用安裝）。
+Take a photo of a business card in LINE and it is recognized automatically and saved to a card database shared by the whole company, so colleagues can find the contact when they need someone or during a handover.
+
+> 🎬 **Watch the video, try it right away**: click the image below for a short intro video (one to two minutes; the demo UI and video text are in Chinese), or [open the online demo](https://lewiseaxe.github.io/lab-office-automation-toolkit/business-card-bot/) (all data is fictional, nothing to install).
 >
-> [![介紹影片](../docs/videos/business-card-bot.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#business-card-bot)
+> [![Intro video](../docs/videos/business-card-bot.jpg)](https://lewiseaxe.github.io/lab-office-automation-toolkit/#business-card-bot)
 
-**目的：交接不斷線。** 人走了，名片和聯絡紀錄還留在公司。
+**Goal: no contact is lost in a handover.** When someone leaves, the business cards and contact notes stay with the company.
 
-## 功能
+## Features
 
-- **LINE 拍照存名片**：單張或一次多張；雙面名片自動合併；已見過的人自動更新，不重複建檔
-- **找人**：姓名、公司簡稱、部門、Email 網域、電話、場合、標籤都能搜
-- **名片卡片**：打電話、📍 導航（自動整理地址再丟給 Google 地圖）、寄信、存通訊錄、複製資料；樓層房號另列一行
-- **場合與標籤**：設定「這次的展會／拜訪」，之後存的名片自動記上；可加標籤分類
-- **📝 備註**：任何同事都能註記「已離職」「換公司了」，名字旁直接顯示
-- **✏️ 修改資料**：搜尋到之後直接改
-- **電腦版網頁**：批次上傳、搜尋、標籤篩選、備註
-- **圖文選單**：聊天室下方 6 格按鈕（拍名片、選照片、找人、我存的、標籤、怎麼用）
-- **通行碼驗證**：第一次使用要輸入通行碼，避免外人查到名片資料
+- **Save cards by photo in LINE**: one card or several at once; two-sided cards are merged automatically; existing contacts are updated rather than duplicated
+- **Find people**: search by name, company short name, department, email domain, phone, occasion or tag
+- **Contact card**: call, 📍 navigate (the address is cleaned up automatically before being passed to Google Maps), send email, save to contacts, copy details; floor and room number are shown on a separate line
+- **Occasions and tags**: set the current occasion (a trade show, a visit), and cards saved afterwards are recorded under it automatically; tags can be added for grouping
+- **📝 Notes**: any colleague can add a note such as "has left the company" or "moved to another company", shown right next to the name
+- **✏️ Edit details**: edit directly after finding a contact
+- **Desktop web page**: batch upload, search, tag filters, notes
+- **Rich menu**: 6 buttons at the bottom of the chat (take card photo, choose photo, find people, my saved cards, tags, how to use)
+- **Access code check**: an access code must be entered on first use, so outsiders cannot look up card data
 
-## 檔案
+## Files
 
-| 檔案 | 說明 |
+| File | Description |
 |---|---|
-| `apps-script/LINE.gs` | LINE webhook 入口（`doPost`）、指令處理、Flex 卡片 |
-| `apps-script/Notes.gs` | 聯絡人備註功能（存在「ContactNotes」分頁） |
-| `apps-script/Index.html` | 電腦版網頁 |
-| `apps-script/RichMenu.gs` | 用程式建立 LINE 圖文選單（`setupRichMenu()`） |
-| `assets/richmenu_2500x1686.jpg` | 圖文選單圖片 |
-| `tools/make_richmenu_image.py` | 產生選單圖的小腳本（Pillow） |
+| `apps-script/LINE.gs` | LINE webhook entry point (`doPost`), command handling, Flex cards |
+| `apps-script/Notes.gs` | Contact notes feature (stored in the "ContactNotes" tab) |
+| `apps-script/Index.html` | Desktop web page |
+| `apps-script/RichMenu.gs` | Creates the LINE rich menu from code (`setupRichMenu()`) |
+| `assets/richmenu_2500x1686.jpg` | Rich menu image |
+| `tools/make_richmenu_image.py` | Small script that generates the menu image (Pillow) |
 
-> ⚠️ **核心辨識程式 `Code.gs` 沒有收錄**（名片圖片 → AI 辨識成欄位、寫入 Contacts 分頁、`ss_()`、`prop_()` 等共用函式）。
-> 這裡的檔案會呼叫那些函式，所以單獨貼上不能直接跑；要自己補上辨識那一段。
+> ⚠️ **The core recognition script `Code.gs` is not included** (card image → AI recognition into fields, writing to the Contacts tab, and shared functions such as `ss_()` and `prop_()`).
+> The files here call those functions, so they will not run if pasted in on their own; you have to supply the recognition part yourself.
 
-## 需要的指令碼屬性
+## Required Script Properties
 
-| 名稱 | 說明 |
+| Name | Description |
 |---|---|
-| `LINE_CHANNEL_TOKEN` | LINE Messaging API 的 Channel access token（長期） |
-| `LINE_WEBHOOK_KEY` | 自訂亂數字串；Webhook 網址寫成 `.../exec?key=這串字串` |
-| `ACCESS_CODE` | 同事第一次使用要輸入的通行碼 |
-| `RICHMENU_IMAGE_ID` | （用程式建選單才需要）雲端硬碟上選單圖的檔案 ID |
+| `LINE_CHANNEL_TOKEN` | Channel access token (long-lived) for the LINE Messaging API |
+| `LINE_WEBHOOK_KEY` | A random string of your choice; the webhook URL is written as `.../exec?key=<this string>` |
+| `ACCESS_CODE` | The access code colleagues enter on first use |
+| `RICHMENU_IMAGE_ID` | (Only needed when creating the menu from code) the Drive file ID of the menu image |
 
-金鑰與通行碼只放在指令碼屬性，不要寫進程式碼，也不要放進教學影片或截圖。
+Keep keys and the access code only in Script Properties. Do not write them into the code, and do not show them in tutorial videos or screenshots.
 
-## 安裝概要
+## Installation overview
 
-1. 在 LINE Official Account Manager 建官方帳號（服務地區請選對國家），開啟 Messaging API。
-2. Apps Script 部署成網頁應用程式，把 `/exec?key=...` 填進 LINE Developers 的 Webhook URL，開啟「使用 Webhook」。
-3. 圖文選單二選一：在 OA Manager 手動上傳 `assets/` 的圖片並設定 6 格動作；或照 `RichMenu.gs` 開頭的步驟用程式建立。
-4. `Index.html` 裡的 `@your-bot-id` 換成你的官方帳號 ID。
+> Note: the tool's user interface (bot replies, web page, rich menu), the sheet tab contents and the code comments are in Traditional Chinese.
+
+1. Create an official account in LINE Official Account Manager (choose the correct country as the service region) and enable the Messaging API.
+2. Deploy the Apps Script as a web app, enter `/exec?key=...` as the Webhook URL in LINE Developers, and turn on "Use webhook".
+3. Rich menu: pick one of two options — upload the image from `assets/` manually in OA Manager and set the 6 button actions; or follow the steps at the top of `RichMenu.gs` to create it from code.
+4. Replace `@your-bot-id` in `Index.html` with your official account ID.

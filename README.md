@@ -1,74 +1,88 @@
-# 實驗室與業務自動化工具箱
+**English** | [繁體中文](README.zh-TW.md)
+
+# Lab & Sales-Ops Automation Toolkit
 
 > Lab & sales-ops automation toolkit built on Google Apps Script, Google Sheets and plain HTML.
-> 在基因檢測實驗室實際上線使用過的 4 套主打工具（排班、問題知識庫、文獻／新聞 AI 摘要、LINE 名片辨識機器人），加上 2 個 AI 工作流範例（晨間信件簡報、雲端硬碟捷徑管理）。
+> Four main tools that have been used in production at a genetic-testing lab (staff scheduling, a troubleshooting knowledge base, AI digests of literature and news, and a LINE bot that reads business cards), plus two AI workflow examples (a morning email briefing and Google Drive shortcut management).
 
-這些工具的共同目標是**把實驗室與業務每天重複、容易出錯的事交給程式**。它們都不需要自己架伺服器：
-資料放在 Google 試算表，後端是 Google Apps Script，前端是單一 HTML 檔，可以放在 Cloudflare Pages 這類免費的靜態網站空間。
+What these tools have in common: **they hand the repetitive, error-prone daily chores of a lab and a sales team over to code.** None of them needs a server of your own.
+Data lives in Google Sheets, the back end is Google Apps Script, and the front end is a single HTML file that can be hosted on a free static host such as Cloudflare Pages.
 
-## 主打工具（4 套）
+## Main tools (4)
 
-照實驗室與業務的實際流程量身打造、團隊每天在用的工具。
+Built around the actual workflows of the lab and the sales team, and used by the team every day.
 
-| # | 工具 | 解決什麼問題 | 技術 |
+| # | Tool | Problem it solves | Tech |
 |---|---|---|---|
-| 01 | [Lab 排班系統](01-lab-scheduler/) | 每月人工排班要 2–3 小時，還要顧及技能等級、儀器容量、實驗前後順序 | 單檔 HTML ＋ Apps Script ＋ Sheets |
-| 02 | [Lab 問題知識庫](02-lab-qa-knowledge-base/) | 儀器出問題的解法散在個人筆記和對話裡，同樣的問題一再重查 | 單檔 HTML ＋ Apps Script ＋ Sheets ＋ NotebookLM |
-| 03 | [知識中心：文獻與新聞 AI 摘要](03-knowledge-hub/) | 業務沒時間讀大量文獻與產業新聞，競品與政府標案動態掌握不到 | Apps Script ＋ Gemini API ＋ RSS ＋ Web App |
-| 06 | [名片辨識 LINE 機器人](06-business-card-line-bot/) | 名片散在每個人手機裡，同事離職就斷線，交接找不到人 | Apps Script ＋ LINE Messaging API ＋ Sheets |
+| 01 | [Lab Scheduler](01-lab-scheduler/) | Manual monthly scheduling took 2–3 hours and had to account for skill levels, instrument capacity and the order in which experiments must run | Single-file HTML + Apps Script + Sheets |
+| 02 | [Lab Q&A Knowledge Base](02-lab-qa-knowledge-base/) | Fixes for instrument problems were scattered across personal notes and chats, so the same problem was looked up again and again | Single-file HTML + Apps Script + Sheets + NotebookLM |
+| 03 | [Knowledge Hub: AI Digests of Literature and News](03-knowledge-hub/) | Sales staff have no time to read large volumes of literature and industry news, and miss what competitors and government tenders are doing | Apps Script + Gemini API + RSS + Web App |
+| 06 | [Business Card LINE Bot](06-business-card-line-bot/) | Business cards sat in each person's phone; when a colleague left, the contact was lost and handovers could not find the right person | Apps Script + LINE Messaging API + Sheets |
 
-## AI 工作流範例（2 個）
+## AI workflow examples (2)
 
-這兩件事現在都可以直接交給 AI 助理（例如 Claude）處理。放在這裡的重點不是程式本身，而是**怎麼替 AI 定規則**，以及**什麼時候該用程式、什麼時候該交給 AI**。
+Both of these jobs can now be given directly to an AI assistant (for example Claude). The point of including them is not the code itself, but **how to set rules for the AI**, and **when to use code and when to hand the job to AI**.
 
-| # | 範例 | 解決什麼問題 | 重點 |
+| # | Example | Problem it solves | Key point |
 |---|---|---|---|
-| 04 | [晨間行政簡報](04-morning-admin-briefing/) | 每天早上花很多時間翻信件、對行程、想怎麼回信 | 給 AI 的完整指令與規則：信件怎麼分類、哪些只擬草稿不能自己寄 |
-| 05 | [雲端硬碟捷徑管理](05-drive-shortcut-manager/) | 公司雲端資料夾又多又深，檔案難找，搬家怕搬錯 | 程式版讓檔案權限留在自己的 Google 帳號，適合不想把檔案交給 AI 的團隊；一般整理可以直接交給 AI |
+| 04 | [Morning Admin Briefing](04-morning-admin-briefing/) | A lot of time every morning goes into reading email, checking the calendar and working out how to reply | The full instructions and rules given to the AI: how email is classified, and what it may only draft and must never send itself |
+| 05 | [Drive Shortcut Manager](05-drive-shortcut-manager/) | The company's Drive folders are many and deep, files are hard to find, and moving folders risks putting things in the wrong place | The scripted version keeps file permissions inside your own Google account, which suits teams that do not want to hand their files to an AI; ordinary tidying can simply be given to an AI |
 
-每個資料夾裡都有自己的 `README.md`，寫明怎麼安裝、要填哪些設定。
+Each folder has its own `README.md` that explains how to install the tool and which settings to fill in.
 
-## 線上試玩
+## Try it online
 
-6 個工具都有示範版，打開網頁就能用：【示範網站網址】
+All six tools have a demo version that works as soon as you open the page: https://lewiseaxe.github.io/lab-office-automation-toolkit/
 
-示範版放在 `docs/`。排班與問題知識庫由 [`tools/build_demo.py`](tools/build_demo.py) 從正式版產生：不連後端、排班免登入、實驗名稱換成「實驗1」「報告1」等代稱、知識庫預先放了幾筆虛構紀錄，資料只存在試玩者自己的瀏覽器。其他 4 個（文獻摘要、名片機器人、晨間簡報、資料夾整理）需要 LINE、Gmail、AI 或 Google 帳號才能真的運作，示範版是用虛構資料模擬出來的互動畫面。
-改過排班或知識庫的正式版之後，重跑一次就會更新這兩個示範版：
+The demos live in `docs/`. The scheduler and knowledge base demos are generated from the production versions by [`tools/build_demo.py`](tools/build_demo.py): no back end, no login for the scheduler, experiment names replaced with placeholders such as 「實驗1」 (Experiment 1) and 「報告1」 (Report 1), and a few fictional records pre-loaded in the knowledge base. Data stays only in the visitor's own browser. The other four (literature digest, business card bot, morning briefing, folder organizer) need LINE, Gmail, AI or a Google account to actually run, so their demos are interactive screens simulated with fictional data.
+After changing the production version of the scheduler or the knowledge base, run this again to update those two demos:
 
 ```bash
 python tools/build_demo.py
 ```
 
-## 共通安裝概念（Apps Script 類工具）
+## Common setup (Apps Script tools)
 
-1. 建一份 Google 試算表 → 選單「擴充功能 → Apps Script」。
-2. 把資料夾裡 `apps-script/` 的 `.gs`／`.html` 檔貼進去（檔名照抄）。
-3. 程式最上方的 `YOUR_SPREADSHEET_ID`、`YOUR_..._FOLDER_ID` 換成你自己的試算表／資料夾 ID。
-   ID 就是網址中 `/d/` 後面那一長串。
-4. 金鑰（Gemini API key、LINE token）**一律放在「專案設定 → 指令碼屬性」**，不要寫在程式碼裡。
-5. 「部署 → 新增部署作業 → 網頁應用程式」，取得 `/exec` 網址，貼到前端 HTML 的 `DEFAULT_GAS_URL`。
+> Note: the tools' user interface, the sheet tab names and the code comments are in Traditional Chinese. Menu and tab names quoted in these READMEs are kept in Chinese, with an English gloss, so they match what you see on screen and in the code.
 
-## 關於這份公開版
+1. Create a Google Sheet → menu "Extensions → Apps Script".
+2. Paste in the `.gs` / `.html` files from the folder's `apps-script/` directory (keep the file names exactly as they are).
+3. Replace `YOUR_SPREADSHEET_ID` and `YOUR_..._FOLDER_ID` at the top of the code with your own spreadsheet / folder IDs.
+   The ID is the long string after `/d/` in the URL.
+4. Secrets (Gemini API key, LINE token) **always go in "Project Settings → Script Properties"**. Do not write them in the code.
+5. "Deploy → New deployment → Web app", get the `/exec` URL, and paste it into `DEFAULT_GAS_URL` in the front-end HTML.
 
-這是從實際使用中的內部版本整理出來的公開版，已經做過去識別化：
+## About this public version
 
-- 公司、院所、醫師、同仁名稱一律改成佔位詞（例如「本公司」「範例醫院A」「小A」「競品A」）
-- 實驗、產品、儀器名稱一律換成代稱（例如「實驗1」「報告1」「產品A」「儀器A」），程式裡的內部代號也一起換掉
-- 試算表／資料夾 ID、部署網址、Email、電話、帳號一律改成 `YOUR_...` 或範例值
-- 真實班表、問題紀錄、名片資料、客戶文宣檔名都沒有收錄
-- 排班系統的前端登入帳密改成 `admin`／`change-me`，**這只是示範用的前端擋門，不是真正的安全機制**
+This is a public version prepared from the internal version that is actually in use. It has been de-identified:
 
-另外有三點要知道：
-- 實驗流程的先後順序、資料夾分類的結構有保留，因為工具的邏輯建立在它們上面；但名稱都是代稱，看不出原本是哪些檢測或產品。
-- 06 名片機器人的核心辨識程式（`Code.gs`：名片圖片 → 文字欄位、寫入資料庫）沒有收錄在這裡，只收了 LINE 入口、備註功能、網頁版和圖文選單。
-- 03 知識中心、05 雲端硬碟的關鍵字與 AI 提示詞是範本，標了「換成你自己的」的地方，拿去用之前請改成你的產品與領域。
+- Company, hospital/clinic, doctor and staff names have all been replaced with placeholders (for example 「本公司」 "our company", 「範例醫院A」 "Example Hospital A", 「小A」 "Staff A", 「競品A」 "Competitor A")
+- Experiment, product and instrument names have all been replaced with generic labels (for example 「實驗1」, 「報告1」, 「產品A」, 「儀器A」), and the internal codes in the code were replaced as well
+- Spreadsheet / folder IDs, deployment URLs, emails, phone numbers and accounts have all been changed to `YOUR_...` or example values
+- Real schedules, problem records, business card data and customer marketing file names are not included
+- The scheduler's front-end login was changed to `admin` / `change-me`. **This is only a demo front-end gate, not a real security mechanism**
 
-公開前用 [`tools/scan_secrets.py`](tools/scan_secrets.py) 掃過一次。你改過程式之後也可以自己再跑：
+How to read the placeholder labels (they appear in Chinese in the code, sample data and demos):
+
+| Label | Meaning |
+|---|---|
+| 實驗1, 實驗2 … | Experiment 1, Experiment 2 … |
+| 報告1 … | Report 1 … |
+| 儀器A … | Instrument A … |
+| 產品A … | Product A … |
+| 競品A … | Competitor A … |
+
+Three more things to know:
+- The order of the experiment workflow and the structure of the folder categories were kept, because the tools' logic is built on them. The names are all placeholders, so you cannot tell which tests or products they originally were.
+- The core recognition code of the 06 business card bot (`Code.gs`: card image → text fields → written to the database) is not included here. Only the LINE entry point, the notes feature, the web version and the rich menu are included.
+- The keywords and AI prompts in 03 Knowledge Hub and 05 Drive Shortcut Manager are templates. Wherever they are marked 「換成你自己的」 ("replace with your own"), change them to your own products and domain before use.
+
+Before publishing, the repo was scanned once with [`tools/scan_secrets.py`](tools/scan_secrets.py). You can run it again yourself after changing the code:
 
 ```bash
 python tools/scan_secrets.py
 ```
 
-## 作者與授權
+## Author and license
 
-作者：Yu Chuan (Vicky) Wu。以 [MIT License](LICENSE) 授權，可以自由使用、修改、商用，只要保留授權檔裡的作者與授權聲明。
+Author: Yu Chuan (Vicky) Wu. Licensed under the [MIT License](LICENSE): free to use, modify and distribute, including commercially, as long as the author and license notice in the license file are kept.

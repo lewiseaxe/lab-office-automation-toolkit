@@ -6,7 +6,7 @@
 
 ```
 morning-admin-briefing/
-├── README.md                # 🎯 Start here! 總覽和功能介紹
+├── README.zh-TW.md                # 🎯 Start here! 總覽和功能介紹
 ├── QUICKSTART.md           # ⚡ 30秒快速安裝指南 (最推薦)
 ├── SKILL.md                # 📖 完整說明 + 完整提示詞 (最重要！)
 ├── ADVANCED.md             # 🔧 進階設定和客製化
@@ -23,7 +23,7 @@ morning-admin-briefing/
 
 ### 選項 B：我想充分了解這個 Skill
 👉 **依序打開**
-1. `README.md` — 瞭解功能
+1. `README.zh-TW.md` — 瞭解功能
 2. `SKILL.md` — 看完整提示詞和說明
 3. `QUICKSTART.md` — 安裝
 
@@ -43,7 +43,7 @@ morning-admin-briefing/
 
 ## 📖 各檔案詳細說明
 
-### `README.md` — 總覽（5 分鐘讀完）
+### `README.zh-TW.md` — 總覽（5 分鐘讀完）
 **含量：** 功能介紹、快速開始、常見問題、使用場景
 
 **適合誰：** 第一次接觸此 Skill，想快速瞭解
@@ -105,7 +105,7 @@ morning-admin-briefing/
 | 任務 | 時間 | 文件 |
 |------|------|------|
 | 快速安裝 + 運行 | 10 分鐘 | `QUICKSTART.md` |
-| 瞭解功能 + 安裝 | 30 分鐘 | `README.md` + `QUICKSTART.md` |
+| 瞭解功能 + 安裝 | 30 分鐘 | `README.zh-TW.md` + `QUICKSTART.md` |
 | 完整理解 + 安裝 | 1 小時 | 全部文件 |
 | 安裝 + 簡單客製化 | 45 分鐘 | `QUICKSTART.md` + `ADVANCED.md` 的某幾節 |
 | 深度客製化 | 2 小時+ | `SKILL.md` + `ADVANCED.md` + 測試迭代 |
@@ -127,7 +127,7 @@ morning-admin-briefing/
 → `ADVANCED.md`「改變回覆草稿設定」段落
 
 ### 我要瞭解 FAQ
-→ `README.md` 的「❓ 常見問題」或 `SKILL.md` 的「常見問題 (FAQ)」
+→ `README.zh-TW.md` 的「❓ 常見問題」或 `SKILL.md` 的「常見問題 (FAQ)」
 
 ### 我要查完整提示詞
 → `SKILL.md`「## 完整提示詞」
@@ -145,7 +145,7 @@ morning-admin-briefing/
 - [ ] 你有 Google 帳號（Gmail + Google Calendar）
 - [ ] 你已連接 Gmail 連接器
 - [ ] 你已連接 Google Calendar 連接器
-- [ ] 你已讀過 `QUICKSTART.md` 或 `README.md`
+- [ ] 你已讀過 `QUICKSTART.md` 或 `README.zh-TW.md`
 
 ---
 
@@ -169,7 +169,7 @@ morning-admin-briefing/
 → `QUICKSTART.md` （3 分鐘）
 
 ### 我想瞭解功能
-→ `README.md`（5 分鐘）然後 `SKILL.md`（15 分鐘）
+→ `README.zh-TW.md`（5 分鐘）然後 `SKILL.md`（15 分鐘）
 
 ### 我想改時間為下午 2:00
 → `ADVANCED.md` 「改變執行時間」→ `0 14 * * *`
@@ -197,19 +197,19 @@ morning-admin-briefing/
 ## 🎓 推薦閱讀順序（按不同需求）
 
 ### 🏃 快速上手（推薦給多數人）
-1. `README.md` — 2 分鐘快速掃過
+1. `README.zh-TW.md` — 2 分鐘快速掃過
 2. `QUICKSTART.md` — 按步驟安裝（10 分鐘）
 3. 完成！
 
 ### 📚 充分瞭解（推薦給謹慎的人）
-1. `README.md` — 充分讀（10 分鐘）
+1. `README.zh-TW.md` — 充分讀（10 分鐘）
 2. `SKILL.md` 的「功能介紹」— 讀細節（10 分鐘）
 3. `QUICKSTART.md` — 按步驟安裝（10 分鐘）
 4. 「Run Now」測試（2 分鐘）
 5. 完成！
 
 ### 🔧 深度客製化（推薦給進階使用者）
-1. `README.md` — 快速掃過（5 分鐘）
+1. `README.zh-TW.md` — 快速掃過（5 分鐘）
 2. `SKILL.md` — 完整讀（20 分鐘）
 3. `QUICKSTART.md` — 基礎安裝（10 分鐘）
 4. `ADVANCED.md` — 按需查閱（30 分鐘+）
@@ -218,7 +218,7 @@ morning-admin-briefing/
 
 ### 📖 完整掌握（推薦給想完全理解的人）
 1. `INDEX.md` — 總覽（5 分鐘，你現在在讀這個）
-2. `README.md` — 完整讀（15 分鐘）
+2. `README.zh-TW.md` — 完整讀（15 分鐘）
 3. `SKILL.md` — 完整讀（30 分鐘）
 4. `QUICKSTART.md` — 完整讀（10 分鐘）
 5. `ADVANCED.md` — 完整讀（40 分鐘）
@@ -231,7 +231,7 @@ morning-admin-briefing/
 
 **現在就開始：**
 - 🏃 **快速版**（10 分鐘）→ 打開 `QUICKSTART.md`
-- 📚 **完整版**（1 小時）→ 從 `README.md` 開始
+- 📚 **完整版**（1 小時）→ 從 `README.zh-TW.md` 開始
 
 祝你使用愉快！ ☕📧✅
 
