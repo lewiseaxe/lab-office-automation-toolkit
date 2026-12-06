@@ -38,8 +38,14 @@
 
 1. 試算表開 Apps Script，貼上 `Code.gs` 與 `WebApp.html`。
 2. `CONFIG` 裡填：`SHEET_ID`、`INBOX_FOLDER_ID`、`PROCESSED_FOLDER_ID`、`NOTIFY_EMAILS`、`WEBAPP_URL`。
-3. **Gemini API 金鑰不要寫進程式**：照 `docs/安裝與升級說明.md`，執行一次 `setApiKey('你的金鑰')` 存進指令碼屬性，然後把那行刪掉。
-4. 重新整理試算表 → 選單「🤖 AI 分析 → ⏰ 初始化排版與排程」。
+3. **申請 Gemini API 金鑰**（第一次才需要，步驟出自 Google 官方說明 https://aistudio.google.com/docs/api-key ，2026-12-06 查證）：
+   1. 用 Google 帳號打開 Google AI Studio 的金鑰頁：https://aistudio.google.com/apikey
+   2. 第一次使用要先同意服務條款。新使用者會自動建立一個預設專案和一把金鑰。
+   3. 沒看到金鑰就按「**Create API key**」建立一把。已經有 Google Cloud 帳號的人不會自動建專案，要先在「Dashboard → Projects → Import projects」匯入專案，再到「API Keys」頁建立。
+   4. 複製金鑰，接著做下一步。
+   > 金鑰跟密碼一樣：不要貼進程式碼、試算表或 GitHub。外流了就建一把新的、換上去，再停用舊的。免費層有用量限制，專案有時要先驗證才能用免費層；要用付費層才需要設定帳單，以 AI Studio 頁面上寫的為準。
+4. **Gemini API 金鑰不要寫進程式**：照 `docs/安裝與升級說明.md`，執行一次 `setApiKey('你的金鑰')` 存進指令碼屬性，然後把那行刪掉。
+5. 重新整理試算表 → 選單「🤖 AI 分析 → ⏰ 初始化排版與排程」。
 
 ## 改成你的領域
 

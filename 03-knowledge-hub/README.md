@@ -40,8 +40,14 @@ Sales and marketing have to digest large volumes of medical literature and marke
 
 1. Open Apps Script from the spreadsheet and paste in `Code.gs` and `WebApp.html`.
 2. Fill in `CONFIG`: `SHEET_ID`, `INBOX_FOLDER_ID`, `PROCESSED_FOLDER_ID`, `NOTIFY_EMAILS`, `WEBAPP_URL`.
-3. **Do not write the Gemini API key into the code**: follow `docs/安裝與升級說明.md` (in Chinese), run `setApiKey('your-key')` once to store it in Script Properties, then delete that line.
-4. Reload the spreadsheet → menu 「🤖 AI 分析 → ⏰ 初始化排版與排程」 (AI analysis → Initialize layout and triggers).
+3. **Get a Gemini API key** (first time only; steps from Google's official guide https://aistudio.google.com/docs/api-key , checked 2026-12-06):
+   1. Sign in with a Google account and open the Google AI Studio key page: https://aistudio.google.com/apikey
+   2. On first use, accept the Terms of Service. For new users, AI Studio creates a default project and an API key automatically.
+   3. If you don't see a key, click **Create API key**. If you already have a Google Cloud account, no default project is created: import a project first under Dashboard → Projects → Import projects, then create the key on the API Keys page.
+   4. Copy the key and go on to the next step.
+   > Treat the key like a password: never paste it into code, a spreadsheet or GitHub. If it leaks, create a new key, switch to it, then disable the old one. The free tier has usage limits and some projects need verification before they can use it; billing is only needed for the paid tier. Check the AI Studio page for the current rules.
+4. **Do not write the Gemini API key into the code**: follow `docs/安裝與升級說明.md` (in Chinese), run `setApiKey('your-key')` once to store it in Script Properties, then delete that line.
+5. Reload the spreadsheet → menu 「🤖 AI 分析 → ⏰ 初始化排版與排程」 (AI analysis → Initialize layout and triggers).
 
 ## Adapting it to your domain
 
