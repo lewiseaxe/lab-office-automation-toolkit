@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo | Drive Folder Organizer</title>
+<meta name="description" content="A demo of tidying a cloud drive with one rules table: preview first, run only when you confirm, and undo if something lands in the wrong place. All data is made up.">
+<style>
+  /* Three main colors: deep blue (accents, buttons), ink gray (text), off-white (background); light tints come from the blue */
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 96px; }
+  a { color: var(--blue); }
+  .back { display: inline-block; font-size: 14px; margin: 0 0 14px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
+  .lead { font-size: 17px; color: var(--ink-soft); margin: 0 0 24px; max-width: 46em; }
+
+  .cols { display: grid; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .panel { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; padding: 16px; min-width: 0; }
+  .panel h2 { font-size: 17px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+  .hint { font-size: 14px; color: var(--ink-soft); margin: 0 0 12px; }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; border: 1px solid var(--blue); background: #fff; color: var(--blue); }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:focus-visible, .linkbtn:focus-visible, .folder:focus-visible, .del:focus-visible,
+  input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--blue); font-size: 14px; text-decoration: underline; }
+
+  /* Folder tree */
+  .chip { display: inline-block; background: var(--blue-tint); color: var(--blue); font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; margin: 0 0 10px; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul { padding-left: 18px; border-left: 1px solid var(--blue-tint); margin-left: 9px; }
+  .folder { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font-size: 15px; font-weight: 600; }
+  .folder:hover { background: var(--blue-tint); }
+  .folder .tw { flex: none; width: 12px; font-size: 11px; color: var(--ink-soft); }
+  .folder .cnt { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--ink-soft); white-space: nowrap; }
+  .file { display: flex; gap: 6px; padding: 3px 6px; font-size: 14px; border-radius: 6px; overflow-wrap: anywhere; }
+  .file.shortcut { color: var(--blue); }
+  .file .ico { flex: none; }
+  .empty { font-size: 13px; color: var(--ink-soft); padding: 2px 6px; }
+  .leave { animation: leave .3s ease forwards; }
+  .arrive { animation: arrive .7s ease both; }
+  @keyframes leave { to { opacity: 0; transform: translateX(12px); } }
+  @keyframes arrive { from { opacity: 0; transform: translateX(-12px); background: var(--blue-tint); } 60% { opacity: 1; transform: none; background: var(--blue-tint); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .leave, .arrive { animation: none; } }
+
+  /* Rules table */
+  .rules-head, .rule { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.1fr) minmax(0, 1.05fr) 28px; gap: 6px; align-items: center; }
+  .rules-head { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--blue-tint); border-radius: 8px; padding: 6px 8px; line-height: 1.3; }
+  .rule { padding: 6px 8px; border-bottom: 1px solid var(--blue-tint); }
+  .rule label { display: block; min-width: 0; }
+  .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  input[type=text], select { width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid #c3d3e3; border-radius: 6px; padding: 6px 6px; height: 36px; }
+  .del { width: 28px; height: 28px; border: 0; background: none; border-radius: 6px; color: var(--ink-soft); font-size: 15px; }
+  .del:hover { background: var(--blue-tint); color: var(--blue); }
+  .rules-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .small { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+
+  /* Preview and log */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  .status { font-size: 14px; background: var(--blue-tint); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }
+  .plan { list-style: none; margin: 0; padding: 0; }
+  .plan li { border-bottom: 1px solid var(--blue-tint); }
+  .plan label { display: flex; gap: 10px; padding: 8px 4px; cursor: pointer; align-items: flex-start; }
+  .plan input { flex: none; width: 18px; height: 18px; margin-top: 4px; accent-color: var(--blue); }
+  .plan .nm { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+  .plan .act { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .plan .act b { color: var(--blue); font-weight: 600; }
+  .plan li.off .nm, .plan li.off .act { opacity: .45; text-decoration: line-through; }
+  .plan li.noop label { cursor: default; }
+  .plan li.noop .nm { color: var(--ink-soft); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .skip { font-size: 13px; color: var(--ink-soft); margin: 0; padding-left: 18px; }
+  .log { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .log li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--blue-tint); overflow-wrap: anywhere; }
+  .log .t { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .log .st { color: var(--blue); font-weight: 600; white-space: nowrap; }
+  .log li.undone .st { color: var(--ink-soft); }
+
+  /* Comparison */
+  .compare { margin-top: 36px; }
+  .compare h2 { font-size: 22px; margin: 0 0 6px; }
+  .compare > p { color: var(--ink-soft); margin: 0 0 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .two .panel h3 { margin: 0 0 6px; font-size: 17px; }
+  .two ul { margin: 0; padding-left: 20px; }
+  .note { font-size: 14px; color: var(--ink-soft); background: #fff; border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 16px; }
+
+  @media (max-width: 1000px) {
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    main { padding-top: 24px; }
+    h1 { font-size: 24px; }
+    .lead { font-size: 16px; }
+    .two { grid-template-columns: 1fr; }
+    .rules-head { display: none; }
+    .rule { grid-template-columns: minmax(0, 1fr) 28px; align-items: start; padding: 10px 0; }
+    .rule label { grid-column: 1; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px; }
+    .rule .del { grid-column: 2; grid-row: 1; }
+    .cap { position: static; width: auto; height: auto; clip: auto; font-size: 13px; color: var(--ink-soft); white-space: normal; line-height: 1.3; }
+    input[type=text], select { font-size: 16px; height: 40px; }
+  }
+  .lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}
+</style>
+</head>
+<body>
+<a class="lang-switch" href="../../drive-organizer/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a>
+<main>
+  <a class="back" href="../">← Back to demo home</a>
+  <h1>🗂 Drive Folder Organizer</h1>
+  <p class="lead">This demo shows how one rules table can tidy up a cloud drive. Look at the messy folders, tweak the rules, then click "Preview" → "Run". If something lands in the wrong place, click "Undo" and everything goes back.</p>
+
+  <div class="cols">
+    <section class="panel" id="treePanel" aria-labelledby="h-tree">
+      <h2 id="h-tree"><span class="num">1</span>Your cloud drive now</h2>
+      <p class="hint">Click a folder to open or close it.</p>
+      <div class="chip" id="chip"></div>
+      <ul class="tree" id="tree"></ul>
+      <p class="small"><button class="linkbtn" id="resetBtn" type="button">Start over (back to the messy drive)</button></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-rules">
+      <h2 id="h-rules"><span class="num">2</span>Rules table</h2>
+      <p class="hint">If a file name contains this word, it follows this row. Rules are checked top to bottom; the first match wins.</p>
+      <div class="rules-head" aria-hidden="true"><span>Name contains</span><span>Move to folder</span><span>Shortcut in</span><span></span></div>
+      <div id="rules"></div>
+      <div class="rules-foot">
+        <button class="btn" id="addRule" type="button">+ Add a rule</button>
+      </div>
+      <p class="small">Try it: add a rule for "screenshot" → move to "5_Images &amp; misc", then click Preview.<br>A shortcut is a second way in: there is still only one file, but you can find it from two folders.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-run">
+      <h2 id="h-run"><span class="num">3</span>Preview and run</h2>
+      <p class="hint">Preview only lists suggestions; no files move. Uncheck anything you don't want moved.</p>
+      <div class="bar">
+        <button class="btn primary" id="previewBtn" type="button">Preview</button>
+        <button class="btn" id="runBtn" type="button" disabled>Run</button>
+        <button class="btn" id="undoBtn" type="button" disabled>Undo</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <div id="planWrap"></div>
+      <h3>Activity log</h3>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+
+  <section class="compare" aria-labelledby="h-cmp">
+    <h2 id="h-cmp">Script version or AI assistant?</h2>
+    <p>Both work. It depends on how sensitive your files are.</p>
+    <div class="two">
+      <div class="panel">
+        <h3>Just ask an AI assistant</h3>
+        <ul>
+          <li>For everyday tidying, this is the fastest. Just tell it what you want.</li>
+          <li>No rules table needed; the AI reads the file names and decides.</li>
+          <li>You have to give the AI access to your cloud drive first.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Use the script version (shown on this page)</h3>
+        <ul>
+          <li>File access stays inside your own Google account.</li>
+          <li>It follows the rules you set, previews every step, and can undo.</li>
+          <li>Use it when files are sensitive, or company policy rules out outside tools.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">The folders and file names on this page are made up, and nothing connects to a real cloud drive. The real version is a Google Sheets spreadsheet plus Apps Script: the matching rules live in a lookup table in the script, suggestions are listed in the spreadsheet for you to check and apply, and the activity log stays in the spreadsheet too.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'demo_en_drive_organizer_v1';
+  var ROOT = '';
+  var ROOT_NAME = 'My Drive';
+  var FOLDERS = ['Downloads', 'Unsorted', '1_Meetings', '2_Quotes', '3_Instruments', '4_Training', '5_Images & misc', 'Client_Example Co'];
+  var WATCH = [ROOT, 'Downloads', 'Unsorted']; // only loose files in these places are checked
+
+  function initial() {
+    var names = [
+      [ROOT, 'Meeting notes_1029.docx'], [ROOT, 'Lunch order form.xlsx'],
+      ['Downloads', 'Meeting notes_1105.docx'], ['Downloads', 'Quote_Example Co.xlsx'], ['Downloads', 'Instrument maintenance log.pdf'],
+      ['Downloads', 'Untitled document (3).docx'], ['Downloads', 'Screenshot_1112.png'],
+      ['Unsorted', 'Staff training sign-in sheet.xlsx'], ['Unsorted', 'Meeting notes_1112_by Alex.docx'],
+      ['Unsorted', 'Instrument calibration report_centrifuge.pdf'], ['Unsorted', 'Quote_Example Co_v2.xlsx'],
+      ['Unsorted', 'New hire training slides.pptx'], ['Unsorted', 'Weekly agenda draft_Bea.docx']
+    ];
+    return {
+      files: names.map(function (n, i) { return { id: 'f' + (i + 1), folder: n[0], name: n[1] }; }),
+      shortcuts: [],
+      rules: [
+        { id: 1, kw: 'meeting', move: '1_Meetings', sc: '' },
+        { id: 2, kw: 'quote', move: '2_Quotes', sc: 'Client_Example Co' },
+        { id: 3, kw: 'instrument', move: '3_Instruments', sc: '' },
+        { id: 4, kw: 'training', move: '4_Training', sc: '' }
+      ],
+      nextId: 5, log: [], undo: null
+    };
+  }
+
+  var S = load();
+  var plan = null;                    // preview result (not saved)
+  var open = { 'Downloads': true, 'Unsorted': true };
+  var busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.files) && Array.isArray(s.rules)) return s;
+    } catch (e) {}
+    return initial();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    for (var k in (attrs || {})) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] === true) n.setAttribute(k, '');
+      else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function label(folder) { return folder === ROOT ? ROOT_NAME + ' (top level)' : folder; }
+  function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+  function now() { var d = new Date(); function p(x) { return (x < 10 ? '0' : '') + x; } return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function fileById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
+
+  /* ---------- Folder tree ---------- */
+  function itemsIn(folder) {
+    var out = S.files.filter(function (f) { return f.folder === folder; }).map(function (f) {
+      return el('li', { class: 'file', 'data-id': f.id }, [el('span', { class: 'ico', 'aria-hidden': 'true', text: '📄' }), el('span', { text: f.name })]);
+    });
+    S.shortcuts.filter(function (s) { return s.folder === folder; }).forEach(function (s) {
+      var f = fileById(s.fileId);
+      out.push(el('li', { class: 'file shortcut', 'data-id': s.id }, [el('span', { class: 'ico', 'aria-hidden': 'true', text: '↗' }), el('span', { text: (f ? f.name : '') + ' (shortcut)' })]));
+    });
+    return out;
+  }
+  function renderTree(arrived) {
+    var tree = $('tree'); tree.textContent = '';
+    var rootKids = el('ul');
+    FOLDERS.forEach(function (name) {
+      var items = itemsIn(name), isOpen = !!open[name];
+      var btn = el('button', { class: 'folder', type: 'button', 'aria-expanded': String(isOpen), 'data-folder': name,
+        onclick: function () { open[name] = !open[name]; renderTree(); } },
+        [el('span', { class: 'tw', 'aria-hidden': 'true', text: isOpen ? '▼' : '▶' }), el('span', { 'aria-hidden': 'true', text: isOpen ? '📂' : '📁' }),
+         el('span', { text: name }), el('span', { class: 'cnt', text: String(items.length) })]);
+      var li = el('li', null, [btn]);
+      if (isOpen) li.appendChild(el('ul', null, items.length ? items : [el('li', { class: 'empty', text: '(empty)' })]));
+      rootKids.appendChild(li);
+    });
+    itemsIn(ROOT).forEach(function (n) { rootKids.appendChild(n); });
+    tree.appendChild(el('li', null, [el('div', { class: 'folder', style: 'cursor:default' }, [el('span', { 'aria-hidden': 'true', text: '☁️' }), el('span', { text: ROOT_NAME })]), rootKids]));
+
+    if (arrived) arrived.forEach(function (id, i) {
+      var n = tree.querySelector('[data-id="' + id + '"]');
+      if (n) { n.classList.add('arrive'); n.style.animationDelay = (i * 70) + 'ms'; }
+    });
+    var loose = S.files.filter(function (f) { return WATCH.indexOf(f.folder) >= 0; }).length;
+    $('chip').textContent = loose ? 'Files not filed yet: ' + loose : 'Everything is filed';
+  }
+
+  /* ---------- Rules table ---------- */
+  function folderSelect(value, emptyText, cap, onchange) {
+    var sel = el('select', { 'aria-label': cap, onchange: function () { onchange(sel.value); } },
+      [el('option', { value: '', text: emptyText })].concat(FOLDERS.filter(function (f) { return WATCH.indexOf(f) < 0; }).map(function (f) { return el('option', { value: f, text: f }); })));
+    sel.value = value;
+    return sel;
+  }
+  function renderRules() {
+    var box = $('rules'); box.textContent = '';
+    if (!S.rules.length) box.appendChild(el('p', { class: 'empty', text: 'No rules yet. Use the button below to add one.' }));
+    S.rules.forEach(function (r, idx) {
+      var inp = el('input', { type: 'text', value: r.kw, placeholder: 'e.g. screenshot', maxlength: '20', 'aria-label': 'Rule ' + (idx + 1) + ': name contains',
+        oninput: function () { r.kw = inp.value; changed(); } });
+      box.appendChild(el('div', { class: 'rule', 'data-rule': r.id }, [
+        el('label', null, [el('span', { class: 'cap', text: 'Name contains' }), inp]),
+        el('label', null, [el('span', { class: 'cap', text: 'Move to folder' }), folderSelect(r.move, '(don\'t move)', 'Move to folder', function (v) { r.move = v; changed(); })]),
+        el('label', null, [el('span', { class: 'cap', text: 'Shortcut in' }), folderSelect(r.sc, '(none)', 'Shortcut in', function (v) { r.sc = v; changed(); })]),
+        el('button', { class: 'del', type: 'button', title: 'Delete this rule', 'aria-label': 'Delete rule ' + (idx + 1), text: '✕',
+          onclick: function () { S.rules = S.rules.filter(function (x) { return x !== r; }); renderRules(); changed(); } })
+      ]));
+    });
+  }
+  function changed() {
+    save();
+    if (plan) { plan = null; setStatus('The rules changed. Click "Preview" again.'); }
+    renderPlan();
+  }
+
+  /* ---------- Preview ---------- */
+  function hasShortcut(f, folder) {
+    return S.shortcuts.some(function (s) {
+      if (s.folder !== folder) return false;
+      var t = fileById(s.fileId);
+      return s.fileId === f.id || (t && t.name === f.name);
+    });
+  }
+  function buildPlan() {
+    var todo = [], skipped = [];
+    S.files.forEach(function (f) {
+      if (WATCH.indexOf(f.folder) < 0) return;
+      var rule = null, lower = f.name.toLowerCase();
+      for (var i = 0; i < S.rules.length; i++) {
+        var kw = (S.rules[i].kw || '').trim().toLowerCase();
+        if (kw && (S.rules[i].move || S.rules[i].sc) && lower.indexOf(kw) >= 0) { rule = S.rules[i]; break; }
+      }
+      if (!rule) { skipped.push(f); return; }
+      var sc = rule.sc || null, had = !!sc && hasShortcut(f, sc);   // skip if the target folder already has a shortcut to this file
+      if (had) sc = null;
+      var noop = !rule.move && !sc;                                // nothing to do; only explained in the preview row
+      todo.push({ fileId: f.id, name: f.name, from: f.folder, to: rule.move || null, sc: sc, had: had ? rule.sc : null, noop: noop, kw: rule.kw.trim(), on: !noop });
+    });
+    return { todo: todo, skipped: skipped };
+  }
+  function renderPlan() {
+    var wrap = $('planWrap'); wrap.textContent = '';
+    var checked = plan ? plan.todo.filter(function (p) { return p.on; }).length : 0;
+    $('runBtn').disabled = busy || !checked;
+    $('undoBtn').disabled = busy || !S.undo;
+    if (!plan) return;
+    if (plan.todo.length) {
+      var ul = el('ul', { class: 'plan', id: 'plan' });
+      plan.todo.forEach(function (p) {
+        var cb = el('input', { type: 'checkbox', checked: p.on, disabled: !!p.noop, onchange: function () { p.on = cb.checked; renderPlan(); countStatus(); } });
+        var act = el('div', { class: 'act' }, [label(p.from) + ' → ']);
+        act.appendChild(el('b', { text: p.to || 'stays put' }));
+        if (p.sc) { act.appendChild(document.createTextNode(' + shortcut in ')); act.appendChild(el('b', { text: p.sc })); }
+        if (p.had) act.appendChild(document.createTextNode(' (' + p.had + ' already has a shortcut, skipped)'));
+        act.appendChild(document.createTextNode(' (name contains "' + p.kw + '")'));
+        ul.appendChild(el('li', { class: p.noop ? 'noop' : (p.on ? '' : 'off') }, [el('label', null, [cb, el('div', null, [el('div', { class: 'nm', text: p.name }), act])])]));
+      });
+      wrap.appendChild(ul);
+    }
+    if (plan.skipped.length) {
+      wrap.appendChild(el('h3', { text: 'No matching rule, staying put (' + plan.skipped.length + ')' }));
+      wrap.appendChild(el('ul', { class: 'skip' }, plan.skipped.map(function (f) { return el('li', { text: f.name }); })));
+    }
+  }
+  function countStatus() {
+    var on = plan.todo.filter(function (p) { return p.on; });
+    var sc = on.filter(function (p) { return p.sc; }).length, mv = on.filter(function (p) { return p.to; }).length;
+    if (!plan.todo.length) return setStatus('No files match the rules. Add or edit a rule, then preview again.');
+    if (plan.todo.every(function (p) { return p.noop; })) return setStatus('Preview: nothing to do. The matching files already have shortcuts in the target folder, so none will be added twice.');
+    setStatus('Preview: will move ' + plural(mv, 'file') + ' and add ' + plural(sc, 'shortcut') + '. Nothing has changed yet. Click "Run" when you are ready.');
+  }
+  function setStatus(t) { $('status').textContent = t; }
+
+  /* ---------- Run / undo ---------- */
+  function run() {
+    if (busy || !plan) return;
+    var on = plan.todo.filter(function (p) { return p.on && !p.noop; });
+    if (!on.length) return;
+    busy = true; renderPlan();
+    var tree = $('tree');
+    on.forEach(function (p) { if (p.to) { var n = tree.querySelector('[data-id="' + p.fileId + '"]'); if (n) n.classList.add('leave'); } });
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () {
+      S.undo = { files: JSON.parse(JSON.stringify(S.files)), shortcuts: JSON.parse(JSON.stringify(S.shortcuts)) };
+      S.log.forEach(function (l) { l.last = false; });
+      var arrived = [], t = now(), entries = [];
+      on.forEach(function (p) {
+        var f = fileById(p.fileId);
+        if (p.to) { f.folder = p.to; open[p.to] = true; arrived.push(f.id); entries.push({ t: t, name: p.name, what: label(p.from) + ' → ' + p.to, st: 'Moved', last: true }); }
+        if (p.sc && !hasShortcut(f, p.sc)) { var sid = 's' + (S.nextId++); S.shortcuts.push({ id: sid, fileId: f.id, folder: p.sc }); open[p.sc] = true; arrived.push(sid); entries.push({ t: t, name: p.name, what: 'Shortcut added in ' + p.sc, st: 'Shortcut', last: true }); }
+      });
+      S.log = entries.concat(S.log).slice(0, 60);
+      var mv = on.filter(function (p) { return p.to; }).length, sc = on.filter(function (p) { return p.sc; }).length;
+      plan = null; busy = false; save();
+      renderTree(arrived); renderPlan(); renderLog();
+      setStatus('Done: moved ' + plural(mv, 'file') + ' and added ' + plural(sc, 'shortcut') + '. Check the folders in step 1. Not happy? Click "Undo".');
+      if (window.innerWidth <= 1000) $('treePanel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }, reduce ? 0 : 320);
+  }
+  function undo() {
+    if (busy || !S.undo) return;
+    var movedBack = S.undo.files.filter(function (f) { var c = fileById(f.id); return c && c.folder !== f.folder; }).map(function (f) { return f.id; });
+    S.files = S.undo.files; S.shortcuts = S.undo.shortcuts; S.undo = null;
+    S.log.forEach(function (l) { if (l.last) { l.last = false; l.st = 'Undone'; l.undone = true; } });
+    plan = null; open['Downloads'] = true; open['Unsorted'] = true; save();
+    renderTree(movedBack); renderPlan(); renderLog();
+    setStatus('Undone: files are back where they were, and the new shortcuts are gone.');
+  }
+  function renderLog() {
+    var ul = $('log'); ul.textContent = '';
+    if (!S.log.length) { ul.appendChild(el('li', { style: 'display:block;color:var(--ink-soft)', text: 'Nothing yet. After you run, every move is recorded here.' })); return; }
+    S.log.forEach(function (l) {
+      ul.appendChild(el('li', { class: l.undone ? 'undone' : '' }, [
+        el('span', { class: 't', text: l.t }),
+        el('span', null, [el('b', { text: l.name }), el('br'), l.what]),
+        el('span', { class: 'st', text: l.st })
+      ]));
+    });
+  }
+
+  /* ---------- Events ---------- */
+  $('previewBtn').addEventListener('click', function () { if (busy) return; plan = buildPlan(); renderPlan(); countStatus(); });
+  $('runBtn').addEventListener('click', run);
+  $('undoBtn').addEventListener('click', undo);
+  $('addRule').addEventListener('click', function () {
+    S.rules.push({ id: S.nextId++, kw: '', move: '5_Images & misc', sc: '' });
+    renderRules(); changed();
+    var inputs = $('rules').querySelectorAll('input[type=text]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+  $('resetBtn').addEventListener('click', function () {
+    S = initial(); plan = null; open = { 'Downloads': true, 'Unsorted': true }; save();
+    renderTree(); renderRules(); renderPlan(); renderLog();
+    setStatus('Back to the start. Click "Preview" to see the suggestions.');
+  });
+
+  renderTree(); renderRules(); renderPlan(); renderLog();
+  setStatus('Click "Preview" first to see how the rules would tidy things up.');
+})();
+</script>
+
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:260px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:190px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>Demo: all data is made up, and nothing connects to outside services.</span>
+<a href="../">Back to home</a>
+<button type="button" aria-label="Close demo notice" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+</body>
+</html>

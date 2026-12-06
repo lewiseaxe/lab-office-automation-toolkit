@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Demo | Lab Troubleshooting Knowledge Base</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#185fa5;--bl:#e6f1fb;--grn:#2a7a4a;--grl:#e8f5ee;
+  --amb:#a06600;--aml:#fff8e6;--red:#c0392b;--rdl:#fdecea;
+  --brd:#e0dfd8;--brd2:#d0cfc8;--bg:#f2f1ed;--sur:#fff;
+  --tx:#1a1a18;--tx2:#555;--tx3:#aaa;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh}
+
+/* Topbar */
+.topbar{background:var(--sur);border-bottom:1px solid var(--brd);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;position:sticky;top:0;z-index:20}
+.brand{font-size:15px;font-weight:700}
+.tabs{display:flex;gap:3px}
+.tab{font-size:13px;padding:6px 13px;border-radius:8px;border:none;background:transparent;color:#666;cursor:pointer;font-weight:500}
+.tab.on{background:var(--blue);color:#fff}
+.tab:hover:not(.on){background:#f0efea}
+.tab-badge{display:inline-block;background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:99px;padding:1px 5px;margin-left:3px;vertical-align:middle}
+
+/* Sync bar */
+.syncbar{background:#f0f6fd;border-bottom:1px solid #d0e4f7;padding:5px 1.25rem;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.sync-info{display:flex;align-items:center;gap:7px;color:var(--tx2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0;transition:background .3s}
+.dot.ok{background:var(--grn)}.dot.sync{background:var(--amb);animation:pu 1s infinite}.dot.err{background:var(--red)}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-btns{display:flex;gap:5px}
+.sbtn{font-size:11px;padding:3px 9px;border-radius:5px;border:1px solid #c8dff7;background:#fff;color:var(--blue);cursor:pointer}
+.sbtn:hover{background:var(--bl)}
+.sbtn.cfg{border-color:var(--brd2);color:#666}
+
+/* Config panel */
+.cfg{background:var(--sur);border-bottom:1px solid var(--brd);padding:1rem 1.25rem;display:none}
+.cfg.open{display:block}
+.cfg-inner{max-width:960px;margin:0 auto}
+.setup{background:#fffbf0;border:1px solid #f0d080;border-radius:9px;padding:12px 14px;margin-bottom:10px}
+.setup-title{font-size:12px;font-weight:700;color:var(--amb);margin-bottom:8px}
+.step{display:flex;gap:9px;margin-bottom:9px;font-size:12px;color:var(--tx2);line-height:1.65}
+.step-n{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cfg-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.cfg-inp{flex:1;min-width:200px;font-size:13px;padding:8px 11px;border:1px solid var(--brd2);border-radius:7px;outline:none}
+.cfg-inp:focus{border-color:var(--blue)}
+.cfg-hint{font-size:11px;color:var(--tx3);line-height:1.65}
+.warn-box{background:#fffbf0;border:1px solid #f0d080;border-radius:7px;padding:8px 12px;margin-bottom:7px;font-size:12px;color:#555}
+
+/* Pages */
+.pg{display:none;padding:1.25rem;max-width:960px;margin:0 auto}
+.pg.on{display:block}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid var(--brd2);background:var(--sur);color:var(--tx2);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:#f5f4f0}
+.btn.p{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.p:hover{background:#0c447c}
+.btn.g{background:var(--grn);color:#fff;border-color:var(--grn)}
+.btn.r{color:var(--red);border-color:#f0c0c0}.btn.r:hover{background:var(--rdl)}
+.btn.sm{font-size:12px;padding:5px 10px}
+.btn.lg{font-size:14px;padding:9px 20px;border-radius:9px}
+
+/* Forms */
+input[type=text],input[type=date],select,textarea{width:100%;font-size:13px;padding:8px 11px;border:1px solid var(--brd2);border-radius:7px;outline:none;font-family:inherit;background:var(--sur);color:var(--tx)}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+.fg{margin-bottom:11px}.fl{font-size:12px;color:#666;margin-bottom:4px;display:block;font-weight:600}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fa{display:flex;gap:7px;justify-content:flex-end;margin-top:8px}
+
+/* Card */
+.card{background:var(--sur);border-radius:12px;border:1px solid var(--brd);padding:1.25rem;margin-bottom:10px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.stat{background:var(--sur);border:1px solid var(--brd);border-radius:9px;padding:10px 14px;text-align:center}
+.stat-n{font-size:22px;font-weight:800}.stat-l{font-size:10px;color:var(--tx3);margin-top:2px}
+
+/* Search hero */
+.hero{background:linear-gradient(135deg,#0c447c,#185fa5 60%,#2178c4);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;color:#fff}
+.hero h2{font-size:18px;font-weight:700;margin-bottom:5px}
+.hero p{font-size:13px;opacity:.8;margin-bottom:1rem}
+.sbox{display:flex;gap:7px}
+.sinp{flex:1;font-size:14px;padding:10px 14px;border-radius:9px;border:none;outline:none;background:rgba(255,255,255,.95)}
+.sbtn2{padding:10px 18px;border-radius:9px;border:none;background:#fff;color:var(--blue);font-weight:700;font-size:14px;cursor:pointer}
+.qtags{margin-top:9px;display:flex;flex-wrap:wrap;gap:5px}
+.qtag{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.2);color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.3)}
+.qtag:hover{background:rgba(255,255,255,.35)}
+
+/* AI answer */
+.ai-box{background:var(--sur);border-radius:11px;border:1px solid var(--brd);margin-bottom:1rem;overflow:hidden;display:none}
+.ai-hd{background:var(--bl);padding:10px 14px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--blue);border-bottom:1px solid #d0e4f7}
+.ai-bd{padding:1rem;font-size:13px;line-height:1.75;white-space:pre-wrap}
+
+/* Record cards */
+.rc{background:var(--sur);border-radius:11px;border:1px solid var(--brd);padding:1rem 1.1rem;margin-bottom:8px;transition:box-shadow .15s}
+.rc:hover{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.rc-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.rc-meta{font-size:11px;color:var(--tx3)}
+.bx{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600}
+.bx-g{background:var(--grl);color:var(--grn)}.bx-a{background:var(--aml);color:var(--amb)}.bx-b{background:var(--bl);color:var(--blue)}.bx-gr{background:#f0efea;color:#666}
+.rc-body{margin-top:9px;font-size:13px;color:#444;line-height:1.65}
+.fld{display:grid;grid-template-columns:80px 1fr;gap:3px 8px;margin-bottom:5px}
+.fl2{color:var(--tx3);font-size:11px;padding-top:1px}
+.fv{color:#333}
+.tag-row{margin-top:7px;display:flex;flex-wrap:wrap;gap:3px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#f0efea;color:#666;cursor:pointer}
+.tag:hover{background:var(--brd)}
+.rc-acts{display:flex;gap:5px;margin-top:9px;border-top:1px solid #f0efea;padding-top:8px}
+
+/* Dashboard */
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.2rem}
+.ds{border-radius:11px;padding:1rem 1.2rem;display:flex;align-items:center;gap:12px}
+.ds-p{background:var(--aml);border:1.5px solid #f0d080}.ds-r{background:var(--bl);border:1.5px solid #b0d0f5}.ds-a{background:var(--sur);border:1.5px solid var(--brd)}
+.ds-n{font-size:26px;font-weight:800}.ds-l{font-size:10px;color:var(--tx3);margin-top:2px}
+.ds-p .ds-n{color:var(--amb)}.ds-r .ds-n{color:var(--blue)}.ds-a .ds-n{color:#444}
+.dc{background:var(--sur);border-radius:10px;border:1px solid var(--brd);padding:9px 11px;margin-bottom:7px;display:flex;align-items:flex-start;gap:10px}
+.dc:hover{box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.dc-l{flex:1;min-width:0}
+.dc-i{font-size:13px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-m{font-size:10px;color:var(--tx3)}
+.ago{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:500}
+.ago-u{background:var(--rdl);color:var(--red)}.ago-w{background:var(--aml);color:var(--amb)}.ago-n{background:#f0efea;color:#888}
+
+/* Tag chip selector */
+.chip-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 9px;border:1px solid var(--brd2);border-radius:7px;min-height:36px;cursor:pointer;background:#fff;position:relative}
+.chip-bar.open{border-color:var(--blue)}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--bl);color:var(--blue);font-weight:500}
+.chip-x{cursor:pointer;opacity:.6;font-size:9px}.chip-x:hover{opacity:1}
+.chip-dd{position:relative;z-index:30;background:#fff;border:1px solid var(--brd2);border-radius:9px;box-shadow:0 4px 20px rgba(0,0,0,.12);margin-top:2px;display:none}
+.tag-opt{font-size:12px;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid var(--brd);background:#fff;transition:all .1s}
+.tag-opt:hover,.tag-opt.sel{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Machine select */
+select optgroup{font-weight:700;color:#555}
+
+/* Filter */
+.flt-row{display:flex;gap:5px;flex-wrap:wrap}
+.flt{font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--brd2);background:#fff;color:#666;cursor:pointer}
+.flt.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--tx);color:#fff;font-size:13px;padding:9px 17px;border-radius:9px;opacity:0;transition:all .27s;z-index:99;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--grn)}.toast.err{background:var(--red)}.toast.warn{background:var(--amb)}
+
+mark{background:#fff3b0;border-radius:2px;padding:0 2px}
+@media(max-width:600px){.topbar{height:auto;flex-wrap:wrap;padding:8px 10px;gap:4px}.topbar .brand{width:100%;font-size:14px;padding-right:90px}.tabs{width:100%;justify-content:space-between;gap:2px}.tab{font-size:12px;padding:6px 4px;flex:1 1 0;min-width:0;line-height:1.3}.fr{grid-template-columns:1fr}.stats,.dash-stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="brand">🧪 Lab Troubleshooting Knowledge Base</div>
+  <div class="tabs">
+    <button class="tab" onclick="goTab(&#39;search&#39;)">🔍 Smart search</button>
+    <button class="tab" onclick="goTab(&#39;dash&#39;)" id="t-dash">🚨 To-do overview<span class="tab-badge">2</span></button>
+    <button class="tab" onclick="goTab(&#39;records&#39;)">📋 Issue log</button>
+    <button class="tab" onclick="goTab(&#39;guide&#39;)">⚙️ Settings</button>
+  </div>
+</div>
+
+<!-- Sync bar -->
+<div class="syncbar">
+  <div class="sync-info">
+    <div class="dot err" id="sb-dot"></div>
+    <span id="sb-txt">Sync failed</span>
+    <span id="sb-time" style="color:var(--tx3)"></span>
+  </div>
+  <div class="sync-btns">
+    <button class="sbtn" id="sb-sync" onclick="manualSync()" style="display: inline-flex;">🔄 Sync now</button>
+    <button class="sbtn cfg" onclick="toggleCfg()" style="display:none">⚙️ Sheets connection</button>
+  </div>
+</div>
+
+<div id="not-connected-banner" style="display:none;background:#fffbf0;border-bottom:2px solid #f0d080;padding:14px 1.25rem">
+  <div style="max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div style="font-size:13px;color:#a06600;line-height:1.6">
+      <strong>⚠️ Not connected to Google Sheets</strong> — Right now your data is stored only in your browser and <strong>will be lost when you close the page</strong>. Click “⚙️ Sheets connection” at the top right and paste your Apps Script URL to turn on cloud sync.
+    </div>
+    <button class="btn p" onclick="toggleCfg()" style="white-space:nowrap">🔗 Set up connection</button>
+  </div>
+</div>
+
+<!-- Config panel (hidden - URL pre-configured) -->
+<div class="cfg open" id="cfg-panel" style="display:none">
+  <div class="cfg-inner">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">🔗 Connect Google Sheets for two-way sync</div>
+    <div class="warn-box" style="background:#e8f5ee;border-color:#a0d0b0;color:#2a7a4a">
+      <strong>📍 You are now using: </strong>the knowledge base page → linked to the “Lab Troubleshooting Knowledge Base” spreadsheet (<code style="font-size:11px">YOUR_SPREADSHEET_ID</code>)<br>
+      The scheduler page uses <strong>a separate, independent connection</strong>.
+    </div>
+    <div class="setup" id="setup-box" style="display: none;">
+      <div class="setup-title">⚡ First-time setup (about 5 minutes)</div>
+      <div class="step">
+        <div class="step-n">1</div>
+        <div>Open <a href="https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit" target="_blank" style="color:#185fa5;font-weight:600">the knowledge base spreadsheet</a> → top menu:<strong> Extensions → Apps Script</strong></div>
+      </div>
+      <div class="step">
+        <div class="step-n">2</div>
+        <div>Select all in the editor → Delete → Paste <code>Code.gs</code> (full contents) → Press <strong>Ctrl+S</strong> to save</div>
+      </div>
+      <div class="step">
+        <div class="step-n">3</div>
+        <div>At the top right, click <strong>“Deploy” → “New deployment”</strong> (gear icon → Web app)<br>
+        <span style="color:#a06600">⚠️ Important settings</span>:
+        <ul style="margin:6px 0 0 18px;padding:0;font-size:12px;line-height:1.7">
+          <li>Type: <strong>Web app</strong></li>
+          <li>Execute as: <strong>Me (your Gmail)</strong></li>
+          <li>Who has access: <strong>Anyone</strong> (not “Anyone with Google account”)</li>
+        </ul>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">4</div>
+        <div>Click “Deploy” → an authorization window appears the first time → allow all permissions → <strong>copy the “Web app URL” shown</strong> (<code style="font-size:11px">.../exec</code> at the end)</div>
+      </div>
+      <div class="step">
+        <div class="step-n">5</div>
+        <div>Paste the URL <strong>into the field below</strong> → click “✓ Save and connect” → when you see ✅ Connected, you’re done</div>
+      </div>
+    </div>
+    <div class="cfg-row">
+      <input class="cfg-inp" id="gas-inp" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+      <button class="btn p" onclick="saveGAS()">✓ Save and connect</button>
+      <button class="btn" onclick="toggleCfg()">Close</button>
+    </div>
+    <div id="gas-result" style="font-size: 13px; margin-top: 6px; display: block; color: var(--grn);"></div>
+    <div style="background:var(--bl);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--tx2);line-height:1.7">
+      ✅ <strong>Once connected</strong>: adds, edits, and deletes are written to Sheets right away · the latest data is pulled automatically every 30 seconds · manual edits in the spreadsheet also sync back to the page
+    </div>
+    <div style="background:#fffbf0;border:1px solid #f0d080;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:12px;color:#a06600;line-height:1.7">
+      🌐 <strong>Public hosting tips (for a public URL)</strong>:
+      <ul style="margin:4px 0 0 18px;padding:0">
+        <li>This page can be hosted on Zeabur, Netlify, Vercel, GitHub Pages, or other <strong>static site services</strong></li>
+        <li>Once GAS access is set to “Anyone”, <strong>anyone who opens this page can use it</strong></li>
+        <li>The URL is saved in <strong>each person’s browser</strong>, so each person needs to paste the URL themselves</li>
+        <li>To let all users share one connection, <strong>edit the <code>DEFAULT_GAS_URL</code></strong> variable at the top of the HTML code, and everyone will connect automatically</li>
+      </ul>
+    </div>
+    <div style="background:#fdecea;border:1px solid #f5c0c0;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:12px;color:#a32d2d;line-height:1.7">
+      ❌ <strong>Common errors</strong>:
+      <ul style="margin:4px 0 0 18px;padding:0">
+        <li><code>Unknown action</code> → GAS version not updated: Deploy → Manage deployments → ✏️ → Version: “New version” → Deploy</li>
+        <li><code>HTTP 401/403</code> → Access was not set to “Anyone” when deploying. Deploy again</li>
+        <li><code>HTTP 0</code> or fetch failed → wrong URL, or GAS is not deployed successfully yet</li>
+      </ul>
+    </div>
+  </div>
+</div>
+    <div class="cfg-row">
+      <input class="cfg-inp" id="gas-inp" placeholder="Paste the Code.gs deployment URL (ends with /exec)">
+      <button class="btn p" onclick="saveGAS()">✓ Save and connect</button>
+      <button class="btn" onclick="toggleCfg()">Close</button>
+    </div>
+    <div id="gas-result" style="font-size:13px;margin-top:6px;display:none"></div>
+    <div class="cfg-hint" style="margin-top:6px">Once connected: every add, edit, or delete is written to Sheets automatically · the latest data is pulled every 30 seconds</div>
+  
+
+
+<!-- ═══ PAGE: SEARCH ═══ -->
+<div class="pg" id="pg-search">
+  <div class="hero">
+    <h2>🔍 Smart search</h2>
+    <p>Enter an instrument name, error code, or issue description to find past solutions in the knowledge base</p>
+    <div class="sbox">
+      <input class="sinp" id="ai-q" placeholder="e.g., PCR machine E12 error…" onkeydown="if(event.key===&#39;Enter&#39;)doSearch()">
+      <button class="sbtn2" onclick="doSearch()">Search</button>
+    </div>
+    <div class="qtags" id="qtags"><span class="qtag" onclick="qs(&#39;PCR&#39;)">PCR</span><span class="qtag" onclick="qs(&#39;Heating block&#39;)">Heating block</span><span class="qtag" onclick="qs(&#39;E12&#39;)">E12</span><span class="qtag" onclick="qs(&#39;Centrifuge&#39;)">Centrifuge</span><span class="qtag" onclick="qs(&#39;Abnormal vibration&#39;)">Abnormal vibration</span><span class="qtag" onclick="qs(&#39;Err-05&#39;)">Err-05</span><span class="qtag" onclick="qs(&#39;Rotor&#39;)">Rotor</span><span class="qtag" onclick="qs(&#39;Microscope&#39;)">Microscope</span></div>
+  </div>
+  <div class="ai-box" id="ai-box">
+    <div class="ai-hd">💡 Closest solutions <span id="ai-src" style="margin-left:auto;font-size:10px;opacity:.7;font-weight:400"></span></div>
+    <div class="ai-bd" id="ai-bd"></div>
+  </div>
+  <div id="sr-lbl" style="font-size:13px;color:#888;margin-bottom:8px;display:none"></div>
+  <div id="sr-list"></div>
+</div>
+
+<!-- ═══ PAGE: DASHBOARD ═══ -->
+<div class="pg" id="pg-dash">
+  <div class="dash-stats" id="d-stats">
+    <div class="ds ds-p"><div style="font-size:24px">🔴</div><div><div class="ds-n">3</div><div class="ds-l">Pending</div></div></div>
+    <div class="ds ds-r"><div style="font-size:24px">🔵</div><div><div class="ds-n">0</div><div class="ds-l">In review</div></div></div>
+    <div class="ds ds-a"><div style="font-size:24px">📋</div><div><div class="ds-n">3</div><div class="ds-l">Need action</div></div></div></div>
+  <div style="font-size:11px;color:var(--tx3);text-align:right;margin-bottom:8px" id="d-time">Last updated 22:08</div>
+  <div style="font-size:13px;font-weight:700;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px solid var(--brd)">🔴 Pending <span class="bx bx-a" id="d-pc">3</span></div>
+  <div id="d-plist"></div>
+  <div style="font-size:13px;font-weight:700;margin:1rem 0 8px;padding-bottom:6px;border-bottom:1.5px solid var(--brd)">🔵 In review <span class="bx bx-b" id="d-rc">0</span></div>
+  <div id="d-rlist"><div style="color:var(--tx3);text-align:center;padding:1.5rem;background:#f9f9f7;border-radius:8px">✅ Nothing in review</div></div>
+</div>
+
+<!-- ═══ PAGE: RECORDS ═══ -->
+<div class="pg" id="pg-records">
+  <div class="stats" id="kb-stats">
+    <div class="stat"><div class="stat-n" style="color:var(--blue)">8</div><div class="stat-l">Total records</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--grn)">6</div><div class="stat-l">Solved</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--amb)">2</div><div class="stat-l">Pending</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--tx3)">0</div><div class="stat-l">In review</div></div></div>
+
+  <!-- Add/Edit panel -->
+  <div class="card" id="add-panel" style="display:none">
+    <div style="font-size:15px;font-weight:700;margin-bottom:1rem" id="add-title">➕ New record</div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Date</label><input type="date" id="f-date"></div>
+      <div class="fg"><label class="fl">Reporter *</label><input type="text" id="f-reporter" placeholder="Enter a name"></div>
+    </div>
+    <div class="fr">
+      <div class="fg">
+        <label class="fl">Status</label>
+        <select id="f-status">
+          <option value="Pending">⏳ Pending</option>
+          <option value="In review">🔵 In review</option>
+          <option value="Solved">✅ Solved</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">&nbsp;</label></div>
+    </div>
+    <div class="fg"><label class="fl">Issue description *</label><textarea id="f-issue" rows="3" placeholder="Describe the issue or error..."></textarea></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Error code</label><input type="text" id="f-errcode" placeholder="e.g., E12, Err-05 (leave blank if no code)"></div>
+      <div class="fg">
+        <label class="fl">Severity</label>
+        <select id="f-severity">
+          <option value="Minor">🟢 Minor</option>
+          <option value="Normal" selected="">🟡 Normal</option>
+          <option value="Urgent">🔴 Urgent</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Root cause</label><textarea id="f-cause" rows="2" placeholder="Possible causes..."></textarea></div>
+    <div class="fg"><label class="fl">Solution</label><textarea id="f-solution" rows="2" placeholder="Steps to solve it..."></textarea></div>
+    <div class="fg">
+      <label class="fl">📎 Document link</label>
+      <input type="text" id="f-sop" placeholder="SOP number, document name, or Google Drive link">
+      <div style="font-size:11px;color:var(--tx3);margin-top:3px">Once filled in, you can open the document right from the record card</div>
+    </div>
+    <div class="fg">
+      <label class="fl">Tags (pick any)</label>
+      <div class="chip-bar" id="chip-bar" onclick="toggleTagDD()">
+        <div id="chip-chips" style="display:flex;flex-wrap:wrap;gap:4px;flex:1"></div>
+        <span id="chip-ph" style="font-size:12px;color:var(--tx3)">Click to choose tags...</span>
+      </div>
+      <div class="chip-dd" id="chip-dd" style="display: none;">
+        <div style="padding:6px 8px;border-bottom:1px solid var(--brd)">
+          <input type="text" id="tag-search" placeholder="Search or type a custom tag (Enter to add)" style="width:100%;font-size:12px;padding:5px 8px;border:1px solid var(--brd2);border-radius:6px;outline:none" oninput="filterTags(this.value)" onkeydown="if(event.key===&#39;Enter&#39;){addCustomTag(this.value);this.value=&#39;&#39;;filterTags(&#39;&#39;)}" onclick="event.stopPropagation()">
+        </div>
+        <div id="tag-list" style="padding:7px;display:flex;flex-wrap:wrap;gap:4px;max-height:160px;overflow-y:auto"><span class="tag-opt" data-tag="PCR machine" onclick="toggleTag(&#39;PCR machine&#39;,this)">PCR machine</span><span class="tag-opt" data-tag="Extraction robot" onclick="toggleTag(&#39;Extraction robot&#39;,this)">Extraction robot</span><span class="tag-opt" data-tag="Centrifuge" onclick="toggleTag(&#39;Centrifuge&#39;,this)">Centrifuge</span><span class="tag-opt" data-tag="Microscope" onclick="toggleTag(&#39;Microscope&#39;,this)">Microscope</span><span class="tag-opt" data-tag="Spectrophotometer" onclick="toggleTag(&#39;Spectrophotometer&#39;,this)">Spectrophotometer</span><span class="tag-opt" data-tag="Sequencer" onclick="toggleTag(&#39;Sequencer&#39;,this)">Sequencer</span><span class="tag-opt" data-tag="NGS sequencer" onclick="toggleTag(&#39;NGS sequencer&#39;,this)">NGS sequencer</span><span class="tag-opt" data-tag="Pipette" onclick="toggleTag(&#39;Pipette&#39;,this)">Pipette</span><span class="tag-opt" data-tag="Vortex mixer" onclick="toggleTag(&#39;Vortex mixer&#39;,this)">Vortex mixer</span><span class="tag-opt" data-tag="DNA prep" onclick="toggleTag(&#39;DNA prep&#39;,this)">DNA prep</span><span class="tag-opt" data-tag="Sample prep" onclick="toggleTag(&#39;Sample prep&#39;,this)">Sample prep</span><span class="tag-opt" data-tag="PCR" onclick="toggleTag(&#39;PCR&#39;,this)">PCR</span><span class="tag-opt" data-tag="Purification" onclick="toggleTag(&#39;Purification&#39;,this)">Purification</span><span class="tag-opt" data-tag="Library Prep" onclick="toggleTag(&#39;Library Prep&#39;,this)">Library Prep</span><span class="tag-opt" data-tag="NGS" onclick="toggleTag(&#39;NGS&#39;,this)">NGS</span><span class="tag-opt" data-tag="Sequencing" onclick="toggleTag(&#39;Sequencing&#39;,this)">Sequencing</span><span class="tag-opt" data-tag="Mechanical fault" onclick="toggleTag(&#39;Mechanical fault&#39;,this)">Mechanical fault</span><span class="tag-opt" data-tag="Electrical fault" onclick="toggleTag(&#39;Electrical fault&#39;,this)">Electrical fault</span><span class="tag-opt" data-tag="Software error" onclick="toggleTag(&#39;Software error&#39;,this)">Software error</span><span class="tag-opt" data-tag="Consumables issue" onclick="toggleTag(&#39;Consumables issue&#39;,this)">Consumables issue</span><span class="tag-opt" data-tag="Reagent issue" onclick="toggleTag(&#39;Reagent issue&#39;,this)">Reagent issue</span><span class="tag-opt" data-tag="Calibration lapsed" onclick="toggleTag(&#39;Calibration lapsed&#39;,this)">Calibration lapsed</span><span class="tag-opt" data-tag="Temperature issue" onclick="toggleTag(&#39;Temperature issue&#39;,this)">Temperature issue</span><span class="tag-opt" data-tag="Noise/vibration" onclick="toggleTag(&#39;Noise/vibration&#39;,this)">Noise/vibration</span><span class="tag-opt" data-tag="Won’t start" onclick="toggleTag(&#39;Won’t start&#39;,this)">Won’t start</span><span class="tag-opt" data-tag="Error shown" onclick="toggleTag(&#39;Error shown&#39;,this)">Error shown</span><span class="tag-opt" data-tag="Abnormal result" onclick="toggleTag(&#39;Abnormal result&#39;,this)">Abnormal result</span><span class="tag-opt" data-tag="Contamination" onclick="toggleTag(&#39;Contamination&#39;,this)">Contamination</span><span class="tag-opt" data-tag="Urgent" onclick="toggleTag(&#39;Urgent&#39;,this)">Urgent</span><span class="tag-opt" data-tag="Vendor contacted" onclick="toggleTag(&#39;Vendor contacted&#39;,this)">Vendor contacted</span><span class="tag-opt" data-tag="Awaiting parts" onclick="toggleTag(&#39;Awaiting parts&#39;,this)">Awaiting parts</span><span class="tag-opt" data-tag="SOP updated" onclick="toggleTag(&#39;SOP updated&#39;,this)">SOP updated</span></div>
+      </div>
+      <input type="hidden" id="f-tags">
+    </div>
+    <div class="fa">
+      <button class="btn" onclick="closeAdd()">Cancel</button>
+      <button class="btn p lg" onclick="saveRecord()">✓ Save record</button>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:7px">
+    <div class="flt-row" id="flt-row"><button class="flt on" onclick="setFlt(&#39;all&#39;)">All</button><button class="flt" onclick="setFlt(&#39;solved&#39;)">Solved</button><button class="flt" onclick="setFlt(&#39;pending&#39;)">Pending</button><button class="flt" onclick="setFlt(&#39;reviewing&#39;)">In review</button></div>
+    <button class="btn p" onclick="toggleAdd()">+ New record</button>
+  </div>
+  <div id="kb-list"></div>
+</div>
+
+<!-- ═══ PAGE: NOTEBOOKLM ═══ -->
+<div class="pg on" id="pg-notebook">
+
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,#4a3b8a,#7c5dc9 60%,#a685e8);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;color:#fff">
+    <h2 style="font-size:18px;font-weight:700;margin-bottom:6px">📚 NotebookLM Lab Knowledge Base</h2>
+    <p style="font-size:13px;opacity:.9;line-height:1.7">
+      Powered by Google AI · upload vendor SOP PDFs and ask questions about them<br>
+      Use it alongside this system’s issue log: two engines for finding solutions
+    </p>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">🔗 NotebookLM knowledge base</div>
+    <p style="font-size:13px;color:var(--tx2);margin-bottom:12px;line-height:1.7">
+      Click the button below to open the lab’s NotebookLM notebook and ask the AI about its content.
+    </p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+      <a href="https://notebooklm.google.com/notebook/YOUR_NOTEBOOK_ID" target="_blank" class="btn p" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:600">🔗 Open NotebookLM</a>
+    </div>
+
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--brd)">
+      <p style="font-size:12px;color:var(--tx3);margin-bottom:8px">No NotebookLM notebook yet? Click the button below to create one.</p>
+      <a href="https://notebooklm.google.com/" target="_blank" class="btn" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+        <span style="color:#7c5dc9">+</span> Create a new notebook in NotebookLM
+      </a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:12px">💡 NotebookLM vs. this system: how do they work together?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:#eef0ff;border-radius:10px;padding:14px 16px">
+        <div style="font-weight:700;color:#4a3b8a;margin-bottom:8px;font-size:14px">📚 NotebookLM</div>
+        <div style="font-size:13px;color:#444;line-height:2">
+          <div>✅ Look up vendor SOP details</div>
+          <div>✅ Read English user manuals</div>
+          <div>✅ Ask about instrument specs</div>
+          <div>✅ Ask questions across many PDFs</div>
+        </div>
+      </div>
+      <div style="background:#e8f5ee;border-radius:10px;padding:14px 16px">
+        <div style="font-weight:700;color:#2a7a4a;margin-bottom:8px;font-size:14px">🧪 This system (issue log)</div>
+        <div style="font-size:13px;color:#444;line-height:2">
+          <div>✅ Log real issues as they happen</div>
+          <div>✅ Track status</div>
+          <div>✅ Build up the lab’s own know-how</div>
+          <div>✅ Search past solutions</div>
+        </div>
+      </div>
+    </div>
+    <div style="background:#fffbf0;border:1px solid #f0d080;border-radius:9px;padding:10px 14px;margin-top:12px;font-size:12px;color:#a06600;line-height:1.7">
+      🎯 <strong>Suggested workflow</strong>: When a problem comes up, first search this system to see if it has happened before → if not, check the SOP in NotebookLM → once it is solved, come back and click “+ New record” so the next colleague can find the answer.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">📖 NotebookLM guide</div>
+    <div style="font-size:13px;color:var(--tx2);line-height:1.85">
+      <div style="margin-bottom:10px"><strong style="color:var(--blue)">What is NotebookLM?</strong></div>
+      <p style="margin-bottom:14px">An AI notebook tool from Google. You can upload PDFs, Google Docs, web links, and more, and the AI answers questions, pulls out key points, and writes summaries based on what you uploaded.</p>
+
+      <div style="margin-bottom:8px"><strong style="color:var(--blue)">Suggested materials to upload</strong></div>
+      <ul style="margin:0 0 14px 18px;padding:0">
+        <li>Vendor instrument manuals (PCR, sequencer, centrifuge, etc.)</li>
+        <li>Lab SOPs (standard operating procedures)</li>
+        <li>Reagent instructions for use</li>
+        <li>Past internal technical documents</li>
+        <li>Research papers or method references</li>
+      </ul>
+
+      <div style="margin-bottom:8px"><strong style="color:var(--blue)">How to create a notebook</strong></div>
+      <ol style="margin:0 0 14px 18px;padding:0">
+        <li>Click “Create a new notebook in NotebookLM” above</li>
+        <li>Sign in with a Google account (a shared lab account is best)</li>
+        <li>Click “New” → upload sources such as PDF, Word, or links</li>
+        <li>Wait for the AI to finish processing (usually a few minutes)</li>
+        <li>Copy the notebook URL and paste it into this system</li>
+        <li>After that, click “🔗 Open” in this system to jump straight there and ask questions</li>
+      </ol>
+
+      <div style="margin-bottom:8px"><strong style="color:var(--blue)">Sample questions</strong></div>
+      <ul style="margin:0 0 14px 18px;padding:0">
+        <li>“What does PCR machine Error E12 mean in the SOP?”</li>
+        <li>“How often should the sequencer’s Anode buffer be replaced?”</li>
+        <li>“What are the maintenance steps for the extraction robot?”</li>
+        <li>“What is the RCF formula for the centrifuge?”</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: SETTINGS ═══ -->
+<div class="pg" id="pg-guide">
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:1rem">📋 Spreadsheet column mapping</div>
+    <p style="font-size:13px;color:var(--tx2);margin-bottom:1rem;line-height:1.7">
+      This system syncs both ways with the “Knowledge Base” tab of the Google spreadsheet. Columns map as follows:
+    </p>
+    <div style="font-size:13px">
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:2px solid var(--brd);font-weight:700;color:var(--tx2)">
+        <span>Column</span><span>Type</span><span>Description</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">ID</span><span style="color:var(--tx3)">Auto</span><span style="color:var(--tx2)">System-generated (can be blank; filled in automatically when added)</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Date</span><span style="color:var(--tx3)">Date</span><span style="color:var(--tx2)">Required, YYYY-MM-DD</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Reporter</span><span style="color:var(--tx3)">Text</span><span style="color:var(--tx2)">Required, reporter’s name</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Issue description</span><span style="color:var(--tx3)">Long text</span><span style="color:var(--tx2)">Required, description of the issue or situation (include the instrument name)</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Error code</span><span style="color:var(--tx3)">Text</span><span style="color:var(--tx2)">Optional, e.g., E12, Err-05</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Severity</span><span style="color:var(--tx3)">Dropdown</span><span style="color:var(--tx2)">🟢 Minor / 🟡 Normal / 🔴 Urgent</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Root cause</span><span style="color:var(--tx3)">Long text</span><span style="color:var(--tx2)">Optional, cause of the issue</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Solution</span><span style="color:var(--tx3)">Long text</span><span style="color:var(--tx2)">Optional, fix or SOP steps</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Status</span><span style="color:var(--tx3)">Dropdown</span><span style="color:var(--tx2)">Pending / In review / Solved</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Tags</span><span style="color:var(--tx3)">Text</span><span style="color:var(--tx2)">Optional, comma-separated (PCR, E12, Heating block)</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;align-items:start">
+        <span style="font-weight:600;color:var(--blue)">Document link</span><span style="color:var(--tx3)">Text</span><span style="color:var(--tx2)">Optional, SOP number or Google Drive link</span>
+      </div>
+    </div>
+    <div style="background:var(--bl);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:12px;color:var(--tx2);line-height:1.7">
+      💡 The demo stores data only in your browser. In the real version, once it is connected to the Google spreadsheet, adds, edits, and deletes are written back to it, so everyone sees the same data.
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">📥 Bulk import CSV</div>
+    <p style="font-size:13px;color:var(--tx2);margin-bottom:10px;line-height:1.65">Paste CSV content (with a header row). Columns are matched and imported automatically.</p>
+    <textarea id="csv-inp" rows="4" placeholder="Date,Reporter,Issue description,Error code,Severity,Root cause,Solution,Status,Tags,Document link"></textarea>
+    <div class="fa" style="margin-top:8px">
+      <button class="btn g lg" onclick="importCSV()">📥 Parse and import</button>
+    </div>
+    <div id="csv-ok" style="font-size:13px;margin-top:7px;color:var(--grn);display:none"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">♻️ Data management</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="exportJSON()">⬇️ Export backup (JSON)</button>
+      <button class="btn r" onclick="clearCache()">↺ Reset demo data</button>
+    </div>
+    <div style="font-size:12px;color:var(--tx3);margin-top:10px;line-height:1.65">
+      Demo data is stored only in this browser. Click “Reset demo data” to go back to the original sample records.
+    </div>
+  </div>
+</div>
+
+<div class="toast ok" id="toast">✅ Connected</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+// ╔════════════════════════════════════════════════════════════╗
+// ╚════════════════════════════════════════════════════════════╝
+const DEFAULT_GAS_URL = '';
+const SK='demo_en_lab_kb_v1', GAS_KEY='demo_en_lab_kb_gas';
+let records=[], editId=null, kbFilter='all', gasUrl='', syncIv=null;
+let _tags=[];
+const PRESET_TAGS=['PCR machine','Extraction robot','Centrifuge','Microscope','Spectrophotometer','Sequencer','NGS sequencer',
+  'Pipette','Vortex mixer','DNA prep','Sample prep','PCR','Purification','Library Prep','NGS','Sequencing',
+  'Mechanical fault','Electrical fault','Software error','Consumables issue','Reagent issue','Calibration lapsed','Temperature issue',
+  'Noise/vibration','Won’t start','Error shown','Abnormal result','Contamination',
+  'Urgent','Vendor contacted','Awaiting parts','SOP updated'];
+function sheetsRowToRecord(r){
+  return {
+    id:        r['ID']       || r.id        || '',
+    date:      r['Date']     || r.date      || '',
+    reporter:  r['Reporter']   || r.reporter  || '',
+    issue:     r['Issue description'] || r.issue     || '',
+    errorCode: r['Error code'] || r.errorCode || '',
+    severity:  r['Severity'] || r.severity  || 'Normal',
+    cause:     r['Root cause'] || r.cause     || '',
+    solution:  r['Solution'] || r.solution  || '',
+    status:    normalizeStatus(r['Status']    || r.status || 'Pending'),
+    tags:      parseTags(r['Tags']          || r.tags   || ''),
+    sop_doc:   r['Document link'] || r.sop_doc   || '',
+  };
+}
+function recordToSheets(r){
+  return {
+    id:r.id,
+    'Date':r.date,
+    'Reporter':r.reporter,
+    'Issue description':r.issue,
+    'Error code':r.errorCode||'',
+    'Severity':r.severity||'Normal',
+    'Root cause':r.cause,
+    'Solution':r.solution,
+    'Status':statusZH(r.status),
+    'Tags':Array.isArray(r.tags)?r.tags.join(','):(r.tags||''),
+    'Document link':r.sop_doc||''
+  };
+}
+function normalizeStatus(s){
+  if(!s) return 'pending';
+  s = String(s).trim();
+  if(s==='Solved'||s==='solved'||s==='Solution') return 'solved';
+  if(s==='In review'||s==='reviewing'||s==='In review') return 'reviewing';
+  return 'pending';
+}
+function statusZH(s){ return{solved:'Solved',reviewing:'In review',pending:'Pending'}[s]||'Pending'; }
+function parseTags(v){ return Array.isArray(v)?v:(v?String(v).split(',').map(t=>t.trim()).filter(Boolean):[]);}
+// ─── Local storage ────────────────────────────
+function loadLocal(){ try{ const s=localStorage.getItem(SK); records=s?JSON.parse(s):defaultRecs(); }catch(e){ records=defaultRecs(); } }
+function saveLocal(){ try{ localStorage.setItem(SK,JSON.stringify(records)); }catch(e){} }
+function defaultRecs(){ return [{"id": "demo-1", "date": "2026-11-03", "reporter": "Alex", "issue": "PCR machine showed a heated lid temperature error mid-run and the program stopped", "errorCode": "E12", "severity": "Normal", "cause": "Loose connector on the heated lid temperature sensor cable", "solution": "Powered off and reseated the connector firmly, then ran a blank program to confirm a normal temperature curve; also asked the vendor to schedule the annual calibration", "status": "solved", "tags": ["PCR machine", "Temperature issue", "Vendor contacted"], "sop_doc": ""}, {"id": "demo-2", "date": "2026-11-10", "reporter": "Cody", "issue": "Centrifuge makes a loud noise and the body vibrates on startup", "errorCode": "", "severity": "Minor", "cause": "Tubes were loaded unevenly, so the rotor was unbalanced", "solution": "Stopped the run and rebalanced the tubes across from each other; posted a balancing diagram next to the unit", "status": "solved", "tags": ["Centrifuge", "Noise/vibration", "SOP updated"], "sop_doc": ""}, {"id": "demo-3", "date": "2026-11-14", "reporter": "Bea", "issue": "Spectrophotometer DNA purity check: 260/280 ratio low several times in a row", "errorCode": "", "severity": "Normal", "cause": "Leftover sample and lint on the measurement surface", "solution": "Wiped the upper and lower measurement surfaces with lint-free wipes and ultrapure water, re-blanked, and measured again; values were back to normal", "status": "solved", "tags": ["Spectrophotometer", "Abnormal result", "DNA prep"], "sop_doc": ""}, {"id": "demo-4", "date": "2026-11-20", "reporter": "Dana", "issue": "NGS run produced about 30% less data than expected", "errorCode": "", "severity": "Normal", "cause": "Suspected an error in library quantification; comparing two quantification methods", "solution": "Re-test with fluorometric quantification first; then decide whether to adjust the loading concentration", "status": "reviewing", "tags": ["NGS sequencer", "Library Prep", "Abnormal result"], "sop_doc": ""}, {"id": "demo-5", "date": "2026-11-25", "reporter": "Evan", "issue": "Sequencer capillary array may be leaking polymer; a warning appeared", "errorCode": "ERR-CAP-07", "severity": "Urgent", "cause": "Capillary array is close to its usage limit", "solution": "Stopped using it and reported it to the vendor; waiting for replacement parts. Samples moved to another unit in the meantime", "status": "pending", "tags": ["Sequencer", "Awaiting parts", "Urgent"], "sop_doc": ""}, {"id": "demo-6", "date": "2026-11-28", "reporter": "Faye", "issue": "The same pipette is clearly inaccurate at 10 µL", "errorCode": "", "severity": "Normal", "cause": "Calibration was overdue and not sent out", "solution": "Sent for external calibration; added “check the calibration label every quarter” to the SOP", "status": "solved", "tags": ["Pipette", "Calibration lapsed", "SOP updated"], "sop_doc": ""}, {"id": "demo-7", "date": "2026-12-01", "reporter": "Alex", "issue": "Automated extraction robot is stuck on the self-test screen after power-on", "errorCode": "ERR-INIT-03", "severity": "Urgent", "cause": "", "solution": "", "status": "pending", "tags": ["Extraction robot", "Won’t start"], "sop_doc": ""}]; }
+// ═══════════════════════════════════════
+// GAS SYNC
+// ═══════════════════════════════════════
+function toggleCfg(){ document.getElementById('cfg-panel').classList.toggle('open'); }
+function saveGAS(){
+  const v=document.getElementById('gas-inp').value.trim();
+  if(!v||!v.includes('/exec')){ showT('Please paste a valid /exec URL','err'); return; }
+  gasUrl=v; localStorage.setItem(GAS_KEY,v);
+  document.getElementById('setup-box').style.display='none';
+  document.getElementById('sb-sync').style.display='inline-flex';
+  setSB('sync','Testing connection…');
+  testGAS();
+}
+async function testGAS(){
+  const el=document.getElementById('gas-result');
+  el.style.display='block'; el.style.color='var(--amb)'; el.textContent='⏳ Connecting…';
+  try{
+    const d=await gasCall('kb_read');
+    if(d.ok||d.success){
+      const recs=(d.records||d.data||[]).map(sheetsRowToRecord);
+      if(recs.length){ records=recs; saveLocal(); renderKBStats(); renderList(); renderQTags(); }
+      el.style.color='var(--grn)'; el.textContent=`✅ Connected! Loaded ${recs.length} records`;
+      setSB('ok','Connected to Sheets'); startSync(); toggleCfg(); showT('✅ Connected','ok');
+      document.getElementById('not-connected-banner').style.display='none';
+    } else throw new Error(d.error||'Connection failed');
+  }catch(err){
+    el.style.color='var(--red)'; el.textContent='❌ '+err.message; setSB('err','Connection failed');
+  }
+}
+async function gasCall(action, payload={}){
+  if(!gasUrl) throw new Error('GAS URL not set yet');
+  const isRead=['kb_read','ping'].includes(action);
+  const url=isRead?`${gasUrl}?action=${action}`:gasUrl;
+  const opts=isRead?{method:'GET'}:{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...payload})};
+  const r=await fetch(url,opts);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const txt=await r.text();
+  try{ return JSON.parse(txt); }catch(e){ throw new Error('Not JSON: '+txt.slice(0,100)); }
+}
+function startSync(){ if(syncIv)clearInterval(syncIv); syncIv=setInterval(pullSheets,30000); }
+function manualSync(){ pullSheets(); }
+async function pullSheets(){
+  if(!gasUrl) return;
+  setSB('sync','Syncing…');
+  try{
+    const d=await gasCall('kb_read');
+    const recs=(d.records||d.data||[]).map(sheetsRowToRecord);
+    if(recs.length){ records=recs; saveLocal(); renderKBStats(); renderList(); renderQTags(); updateDashBadge(); }
+    const t=new Date(); setSB('ok','Connected',`${t.getHours().toString().padStart(2,'0')}:${t.getMinutes().toString().padStart(2,'0')}`);
+  }catch(e){ setSB('err','Sync failed'); }
+}
+async function pushToSheets(action, record){
+  if(!gasUrl) return;
+  try{ await gasCall(action,{record:recordToSheets(record)}); }
+  catch(e){ showT('⚠️ Failed to write to Sheets','err'); }
+}
+async function deleteFromSheets(id){
+  if(!gasUrl) return;
+  try{ await gasCall('kb_delete',{id}); }catch(e){}
+}
+function setSB(state,txt,sub=''){
+  document.getElementById('sb-dot').className='dot '+state;
+  document.getElementById('sb-txt').textContent=txt;
+  document.getElementById('sb-time').textContent=sub;
+}
+// ═══════════════════════════════════════
+// NOTEBOOKLM
+// ═══════════════════════════════════════
+const NB_KEY = 'demo_en_lab_kb_nb_url';
+const DEFAULT_NOTEBOOK_URL = 'https://notebooklm.google.com/notebook/YOUR_NOTEBOOK_ID';
+function initNotebook(){
+  document.getElementById('nb-url').value = DEFAULT_NOTEBOOK_URL;
+  updateNotebookBtn();
+}
+function saveNotebookUrl(){
+  const el = document.getElementById('nb-result');
+  el.style.display='block';
+  el.textContent = '✅ Link applied';
+  setTimeout(()=>el.style.display='none', 3000);
+  showT('✅ NotebookLM link applied','ok');
+}
+function openNotebook(){
+  const url = DEFAULT_NOTEBOOK_URL || document.getElementById('nb-url').value.trim();
+  if(!url){ showT('Please paste a NotebookLM link first','warn'); return; }
+  window.open(url, '_blank');
+}
+function updateNotebookBtn(){
+  const has = !!DEFAULT_NOTEBOOK_URL;
+  const btn = document.getElementById('nb-open-btn');
+  if(btn){
+    btn.style.opacity = has ? '1' : '0.5';
+    btn.disabled = !has;
+  }
+}
+function goTab(name){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+name).classList.add('on');
+  const idx={search:0,dash:1,records:2,guide:3}[name];
+  document.querySelectorAll('.tab')[idx].classList.add('on');
+  if(name==='dash') renderDash();
+  if(name==='records'){ renderKBStats(); renderList(); }
+  if(name==='notebook') initNotebook();
+}
+// ═══════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════
+function renderQTags(){
+  const all=[]; records.forEach(r=>(r.tags||[]).forEach(t=>{if(!all.includes(t))all.push(t);}));
+  document.getElementById('qtags').innerHTML=all.slice(0,8).map(t=>`<span class="qtag" onclick="qs('${esc(t)}')">${esc(t)}</span>`).join('');
+}
+function qs(t){ document.getElementById('ai-q').value=t; doSearch(); }
+function doSearch(){
+  const q=document.getElementById('ai-q').value.trim(); if(!q) return;
+  const hits=search(q); renderSR(hits,q); doAI(q,hits);
+}
+function search(q){
+  const ws=q.toLowerCase().split(/\s+/);
+  return records.map(r=>{
+    const tx=[r.issue,r.errorCode,r.cause,r.solution,...(r.tags||[])].join(' ').toLowerCase();
+    return {...r,score:ws.reduce((s,w)=>s+(tx.includes(w)?1:0),0)};
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+}
+function hl(text,q){
+  if(!text) return '';
+  let out=esc(text);
+  q.split(/\s+/).forEach(w=>{if(w.length<1)return;out=out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`);});
+  return out;
+}
+function renderSR(hits,q){
+  const lbl=document.getElementById('sr-lbl'),con=document.getElementById('sr-list');
+  lbl.style.display='block'; lbl.textContent=hits.length?`Related records found: ${hits.length}`:'No related records yet. Click “+ New record” to add one';
+  con.innerHTML=hits.map(r=>rcHTML(r,q)).join('');
+}
+async function doAI(q,hits){
+  const box=document.getElementById('ai-box'),bd=document.getElementById('ai-bd'),src=document.getElementById('ai-src');
+  box.style.display='block'; bd.className='ai-bd'; bd.textContent='⏳ Searching...'; src.textContent='';
+  const ctx=hits.slice(0,5).map((r,i)=>`[${i+1}] Issue: ${r.issue} ${r.errorCode?'(Code: '+r.errorCode+')':''} Severity: ${r.severity||'Normal'} Cause: ${r.cause||'Not recorded'} Solution: ${r.solution||'Not recorded'} Status: ${statusZH(r.status)}`).join('\n');
+  try{ throw new Error('demo');
+    const resp=await fetch('',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,
+        system:`You are a lab AI assistant. Answer in English. Knowledge base:\n${ctx||'(no related records)'}`,
+        messages:[{role:'user',content:q}]})});
+    const data=await resp.json();
+    bd.textContent=data.content?.map(c=>c.text||'').join('')||'(no response)';
+    src.textContent=hits.length?`Based on ${Math.min(hits.length,5)} records`:'General knowledge';
+  }catch(e){
+    bd.textContent=hits.length?`Cause: ${hits[0].cause||'Not recorded'}\nSolution: ${hits[0].solution||'Please contact the person in charge'}`:'No related records in the knowledge base.';
+    src.textContent='Demo: showing the closest records (the real version has AI summarize them)';
+  }
+}
+// ═══════════════════════════════════════
+// RECORDS
+// ═══════════════════════════════════════
+function stLbl(s){return{solved:'Solved',pending:'Pending',reviewing:'In review'}[s]||s;}
+function stCls(s){return{solved:'bx-g',pending:'bx-a',reviewing:'bx-b'}[s]||'bx-gr';}
+function rcHTML(r,q=''){
+  const sevColor={'Urgent':'#c0392b','Normal':'#a06600','Minor':'#2a7a4a'}[r.severity]||'#666';
+  const sevBg={'Urgent':'#fdecea','Normal':'#fff8e6','Minor':'#e8f5ee'}[r.severity]||'#f0efea';
+  const sevIcon={'Urgent':'🔴','Normal':'🟡','Minor':'🟢'}[r.severity]||'';
+  return `<div class="rc">
+    <div class="rc-top">
+      <div style="flex:1;min-width:0">
+        <div class="rc-title">
+          ${r.errorCode?`<span class="bx" style="background:#f0efea;color:#666;font-family:monospace">${esc(r.errorCode)}</span> `:''}
+          ${r.severity?`<span class="bx" style="background:${sevBg};color:${sevColor}">${sevIcon} ${r.severity}</span> `:''}
+          ${hl(r.issue||'',q)}
+        </div>
+        <div class="rc-meta">📅 ${formatDate(r.date)} · 👤 ${esc(r.reporter||'')}</div>
+      </div>
+      <span class="bx ${stCls(r.status)}">${stLbl(r.status)}</span>
+    </div>
+    <div class="rc-body">
+      ${r.cause?`<div class="fld"><span class="fl2">Cause</span><span class="fv">${hl(r.cause,q)}</span></div>`:''}
+      ${r.solution?`<div class="fld"><span class="fl2">Solution</span><span class="fv">${hl(r.solution,q)}</span></div>`:'<div style="font-size:12px;color:#bbb;margin-top:3px">⚠️ No action recorded yet</div>'}
+      ${r.sop_doc?`<div class="fld"><span class="fl2">📎 Document</span><span class="fv">${r.sop_doc.startsWith('http')?`<a href="${esc(r.sop_doc)}" target="_blank" style="color:var(--blue)">${esc(r.sop_doc)}</a>`:`<span style="color:var(--blue)">${esc(r.sop_doc)}</span>`}</span></div>`:''}
+      ${(r.tags||[]).length?`<div class="tag-row">${r.tags.map(t=>`<span class="tag" onclick="qs('${esc(t)}')">${esc(t)}</span>`).join('')}</div>`:''}
+    </div>
+    <div class="rc-acts">
+      <button class="btn sm" onclick="editRecord('${r.id}')">✏️ Edit</button>
+      <button class="btn sm r" onclick="delRecord('${r.id}')">🗑 Delete</button>
+    </div>
+  </div>`;
+}
+function renderKBStats(){
+  const sl=records.filter(r=>r.status==='solved').length,pe=records.filter(r=>r.status==='pending').length,rv=records.filter(r=>r.status==='reviewing').length;
+  document.getElementById('kb-stats').innerHTML=`
+    <div class="stat"><div class="stat-n" style="color:var(--blue)">${records.length}</div><div class="stat-l">Total records</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--grn)">${sl}</div><div class="stat-l">Solved</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--amb)">${pe}</div><div class="stat-l">Pending</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--tx3)">${rv}</div><div class="stat-l">In review</div></div>`;
+  updateDashBadge();
+}
+function renderList(){
+  const btns=[['all','All'],['solved','Solved'],['pending','Pending'],['reviewing','In review']];
+  document.getElementById('flt-row').innerHTML=btns.map(([v,l])=>`<button class="flt${v===kbFilter?' on':''}" onclick="setFlt('${v}')">${l}</button>`).join('');
+  const filtered=kbFilter==='all'?records:records.filter(r=>r.status===kbFilter);
+  document.getElementById('kb-list').innerHTML=filtered.length?filtered.map(r=>rcHTML(r)).join(''):'<div style="text-align:center;padding:2rem;color:var(--tx3)">No records yet</div>';
+}
+function setFlt(v){ kbFilter=v; renderList(); }
+// ─── Add/Edit form ─────────────────────────
+function toggleAdd(){
+  const p=document.getElementById('add-panel');
+  if(p.style.display==='block'){ closeAdd(); return; }
+  editId=null; clearForm(); document.getElementById('add-title').textContent='➕ New record';
+  p.style.display='block'; p.scrollIntoView({behavior:'smooth'});
+}
+function closeAdd(){ document.getElementById('add-panel').style.display='none'; editId=null; }
+function clearForm(){
+  document.getElementById('f-date').value=today();
+  ['f-reporter','f-issue','f-errcode','f-cause','f-solution','f-sop'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-status').value='Pending';
+  document.getElementById('f-severity').value='Normal';
+  _tags=[]; syncChips();
+}
+function editRecord(id){
+  const r=records.find(x=>String(x.id)===String(id)); if(!r) return;
+  editId=id;
+  document.getElementById('f-date').value=r.date||today();
+  document.getElementById('f-reporter').value=r.reporter||'';
+  document.getElementById('f-issue').value=r.issue||'';
+  document.getElementById('f-errcode').value=r.errorCode||'';
+  document.getElementById('f-severity').value=r.severity||'Normal';
+  document.getElementById('f-status').value=statusZH(r.status);
+  document.getElementById('f-cause').value=r.cause||'';
+  document.getElementById('f-solution').value=r.solution||'';
+  document.getElementById('f-sop').value=r.sop_doc||'';
+  _tags=parseTags(r.tags); syncChips();
+  document.getElementById('add-title').textContent='✏️ Edit record';
+  document.getElementById('add-panel').style.display='block';
+  document.getElementById('add-panel').scrollIntoView({behavior:'smooth'});
+  goTab('records');
+}
+async function saveRecord(){
+  const issue=document.getElementById('f-issue').value.trim();
+  if(!issue){ alert('Please fill in the issue description'); return; }
+  const r={
+    id:editId||('R'+Date.now()),
+    date:document.getElementById('f-date').value||today(),
+    reporter:document.getElementById('f-reporter').value.trim()||'Anonymous',
+    issue,
+    errorCode:document.getElementById('f-errcode').value.trim(),
+    severity:document.getElementById('f-severity').value,
+    cause:document.getElementById('f-cause').value.trim(),
+    solution:document.getElementById('f-solution').value.trim(),
+    status:normalizeStatus(document.getElementById('f-status').value),
+    tags:[..._tags],
+    sop_doc:document.getElementById('f-sop').value.trim(),
+  };
+  if(editId){ const i=records.findIndex(x=>String(x.id)===String(editId)); records[i]=r; pushToSheets('kb_update',r); }
+  else{ records.unshift(r); pushToSheets('kb_add',r); }
+  saveLocal(); closeAdd(); renderKBStats(); renderList(); renderQTags();
+  showT(editId?'✅ Updated':'✅ Added','ok');
+}
+async function delRecord(id){
+  if(!confirm('Delete this record?')) return;
+  records=records.filter(x=>String(x.id)!==String(id));
+  saveLocal(); deleteFromSheets(id); renderKBStats(); renderList(); renderQTags(); showT('🗑 Deleted','');
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  document.addEventListener('click',e=>{
+    const bar=document.getElementById('chip-bar');
+    const dd=document.getElementById('chip-dd');
+    if(bar&&dd&&!bar.contains(e.target)&&!dd.contains(e.target)) dd.style.display='none';
+  });
+  initTagDD();
+});
+// ─── Tag chips ─────────────────────────────
+function initTagDD(){
+  const list=document.getElementById('tag-list');
+  list.innerHTML=PRESET_TAGS.map(t=>`<span class="tag-opt" data-tag="${t}" onclick="toggleTag('${t}',this)">${t}</span>`).join('');
+}
+function toggleTagDD(){
+  const dd=document.getElementById('chip-dd');
+  dd.style.display=dd.style.display==='none'||!dd.style.display?'block':'none';
+}
+function filterTags(q){
+  document.querySelectorAll('#tag-list .tag-opt').forEach(el=>{
+    el.style.display=q&&!el.dataset.tag.includes(q)?'none':'inline-block';
+  });
+}
+function toggleTag(tag,el){
+  const i=_tags.indexOf(tag);
+  if(i>=0){ _tags.splice(i,1); el.classList.remove('sel'); }
+  else{ _tags.push(tag); el.classList.add('sel'); }
+  syncChips();
+}
+function addCustomTag(val){
+  if(val&&!_tags.includes(val)){ _tags.push(val); syncChips(); }
+}
+function removeTag(tag){
+  _tags=_tags.filter(t=>t!==tag); syncChips();
+  document.querySelectorAll('#tag-list .tag-opt').forEach(el=>{ if(el.dataset.tag===tag) el.classList.remove('sel'); });
+}
+function syncChips(){
+  const chips=document.getElementById('chip-chips'),ph=document.getElementById('chip-ph');
+  chips.innerHTML=_tags.map(t=>`<span class="chip">${t}<span class="chip-x" onclick="event.stopPropagation();removeTag('${t.replace(/'/g,"\\'")}')">✕</span></span>`).join('');
+  ph.style.display=_tags.length?'none':'inline';
+  document.getElementById('f-tags').value=_tags.join(',');
+}
+// ═══════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════
+function renderDash(){
+  const pend=records.filter(r=>r.status==='pending').sort((a,b)=>a.date<b.date?-1:1);
+  const rev=records.filter(r=>r.status==='reviewing').sort((a,b)=>a.date<b.date?-1:1);
+  document.getElementById('d-stats').innerHTML=`
+    <div class="ds ds-p"><div style="font-size:24px">🔴</div><div><div class="ds-n">${pend.length}</div><div class="ds-l">Pending</div></div></div>
+    <div class="ds ds-r"><div style="font-size:24px">🔵</div><div><div class="ds-n">${rev.length}</div><div class="ds-l">In review</div></div></div>
+    <div class="ds ds-a"><div style="font-size:24px">📋</div><div><div class="ds-n">${pend.length+rev.length}</div><div class="ds-l">Need action</div></div></div>`;
+  const now=new Date(); document.getElementById('d-time').textContent=`Last updated ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  document.getElementById('d-pc').textContent=pend.length;
+  document.getElementById('d-rc').textContent=rev.length;
+  document.getElementById('d-plist').innerHTML=pend.length?pend.map(dashCard).join(''):'<div style="color:var(--tx3);text-align:center;padding:1.5rem;background:#f9f9f7;border-radius:8px">✅ Nothing pending</div>';
+  document.getElementById('d-rlist').innerHTML=rev.length?rev.map(dashCard).join(''):'<div style="color:var(--tx3);text-align:center;padding:1.5rem;background:#f9f9f7;border-radius:8px">✅ Nothing in review</div>';
+}
+function dashCard(r){
+  const days=Math.floor((Date.now()-new Date(r.date).getTime())/86400000);
+  const ag=days<=3?['ago-u',(days ? `${days}d ago` : 'Today')]:days<=7?['ago-w',`${days}d ago`]:['ago-n',`${days}d ago`];
+  const sevIcon={'Urgent':'🔴','Normal':'🟡','Minor':'🟢'}[r.severity]||'';
+  return `<div class="dc">
+    <div class="dc-l">
+      <div style="margin-bottom:4px">
+        ${r.errorCode?`<span class="bx" style="background:#f0efea;color:#666;font-family:monospace;font-size:10px">${esc(r.errorCode)}</span> `:''}
+        ${r.severity?`<span style="font-size:11px">${sevIcon} ${r.severity}</span>`:''}
+      </div>
+      <div class="dc-i">${esc(r.issue||'')}</div>
+      <div class="dc-m">📅 ${formatDate(r.date)} · 👤 ${esc(r.reporter||'')}${r.cause?` · 📌 ${esc(r.cause.slice(0,20))}${r.cause.length>20?'...':''}`:'<span style="color:var(--amb)"> · ⚠️ Cause not filled in</span>'}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+      <span class="ago ${ag[0]}">${ag[1]}</span>
+      <button class="btn sm p" onclick="editRecord('${r.id}')">✏️ Handle</button>
+    </div>
+  </div>`;
+}
+function updateDashBadge(){
+  const n=records.filter(r=>r.status==='pending'||r.status==='reviewing').length;
+  const btn=document.getElementById('t-dash');
+  const ex=btn.querySelector('.tab-badge'); if(ex) ex.remove();
+  if(n>0){const b=document.createElement('span');b.className='tab-badge';b.textContent=n;btn.appendChild(b);}
+}
+// ═══════════════════════════════════════
+// CSV IMPORT
+// ═══════════════════════════════════════
+function importCSV(){
+  const raw=document.getElementById('csv-inp').value.trim(); if(!raw){alert('Please paste CSV');return;}
+  const lines=raw.split('\n').filter(Boolean); if(lines.length<2){alert('Must include a header row and data');return;}
+  function pr(l){const r=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'&&!q)q=true;else if(ch==='"'&&q)q=false;else if(ch===','&&!q){r.push(c.trim());c='';}else c+=ch;}r.push(c.trim());return r;}
+  const hdrs=pr(lines[0]).map(h=>{const v=h.toLowerCase().trim();const o=new String(v);o.includes=x=>v.includes(String(x).toLowerCase());return o;});
+  const ci={
+    date:hdrs.findIndex(h=>h.includes('Date')),
+    rep:hdrs.findIndex(h=>h.includes('Reporter')||h.includes('reporter')),
+    iss:hdrs.findIndex(h=>h.includes('Issue description')),
+    err:hdrs.findIndex(h=>h.includes('Error code')||h.includes('code')),
+    sev:hdrs.findIndex(h=>h.includes('Severity')||h.includes('severity')),
+    cau:hdrs.findIndex(h=>h.includes('Cause')),
+    sol:hdrs.findIndex(h=>h.includes('Solution')||h.includes('solution')),
+    sta:hdrs.findIndex(h=>h.includes('Status')),
+    tag:hdrs.findIndex(h=>h.includes('Tags')),
+    doc:hdrs.findIndex(h=>h.includes('document')||h.includes('link'))
+  };
+  let cnt=0;
+  lines.slice(1).forEach(line=>{
+    const c=pr(line);
+    const r={
+      id:'CSV'+Date.now()+Math.random().toString(36).slice(2,7),
+      date:ci.date>=0?c[ci.date]:'',
+      reporter:ci.rep>=0?c[ci.rep]:'Imported',
+      issue:ci.iss>=0?c[ci.iss]:'(not filled in)',
+      errorCode:ci.err>=0?c[ci.err]:'',
+      severity:ci.sev>=0?c[ci.sev]:'Normal',
+      cause:ci.cau>=0?c[ci.cau]:'',
+      solution:ci.sol>=0?c[ci.sol]:'',
+      status:normalizeStatus(ci.sta>=0?c[ci.sta]:''),
+      sop_doc:ci.doc>=0?c[ci.doc]:'',
+      tags:parseTags(ci.tag>=0?c[ci.tag]:'')
+    };
+    if(r.issue&&r.issue!=='(not filled in)'){records.unshift(r);cnt++;}
+  });
+  saveLocal(); renderKBStats(); renderList();
+  const ok=document.getElementById('csv-ok'); ok.style.display='block'; ok.textContent=`✓ Imported ${cnt} records`;
+  setTimeout(()=>ok.style.display='none',4000);
+}
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function today(){ return new Date().toISOString().split('T')[0]; }
+function formatDate(d){ if(!d) return ''; const s=String(d); const m=s.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`; const dt=new Date(s); return isNaN(dt)?s:`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showT(msg,type){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.className='toast'+(type?' '+type:''); t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+function exportJSON(){
+  const b=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kb_backup_'+today()+'.json';a.click();
+}
+function clearCache(){ if(confirm('Reset to the original demo data?')){records=defaultRecs();saveLocal();renderKBStats();renderList();showT('Demo data reset','ok');} }
+// ═══════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════
+function boot(){
+  loadLocal();
+  gasUrl = '';
+  if(gasUrl){
+    document.getElementById('gas-inp').value=gasUrl;
+    document.getElementById('setup-box').style.display='none';
+    document.getElementById('sb-sync').style.display='inline-flex';
+    setSB('sync','Connecting…');
+    testGAS();
+  } else {
+  }
+  renderKBStats(); renderList(); renderQTags(); updateDashBadge();
+}
+boot();
+goTab('search');
+setSB('ok','Demo mode: data is stored only in this browser');
+document.getElementById('sb-sync').style.display='none';
+document.querySelectorAll('.cfg-row,.cfg-hint').forEach(e=>e.style.display='none');
+</script>
+
+
+
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:280px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:200px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>Demo: all data is made up, and nothing connects to outside services.</span>
+<a href="../">Back to home</a>
+<button type="button" aria-label="Close demo notice" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+<style>.lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}</style>
+<style>@media (min-width:761px){.lang-switch{top:58px}}</style>
+<a class="lang-switch" href="../../qa-knowledge-base/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a>
+</body></html>

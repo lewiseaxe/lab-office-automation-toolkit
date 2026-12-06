@@ -40,10 +40,12 @@
   .note { font-size: 14px; color: var(--ink-soft); background: #fff; border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; }
   footer { margin-top: 48px; font-size: 13px; color: var(--ink-soft); }
   a { color: var(--blue); }
-  @media (max-width: 560px) { h1 { font-size: 25px; } main { padding-top: 32px; } .tool .body { padding: 16px; } }
+  @media (max-width: 560px) { h1 { font-size: 25px; } main { padding-top: 52px; } .tool .body { padding: 16px; } }
+  .lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}
 </style>
 </head>
 <body>
+<a class="lang-switch" href="en/" hreflang="en" lang="en">English</a>
 <main>
   <h1>實驗室與業務自動化工具箱</h1>
   <p class="lead">我在基因檢測實驗室擔任 PM 時，用 Google Apps Script、Google 試算表、單一 HTML 檔和 AI 做的工作小工具。不用架伺服器、不用買軟體，把每天重複又容易出錯的事交給電腦。每個工具都有一兩分鐘的介紹影片。</p>
@@ -65,7 +67,7 @@
       <p>同時顧到人員等級、休假、實驗前後順序、共用儀器容量，自動排出整個月的班，再用拖拉微調。</p>
       <div class="actions">
         <a class="btn primary" href="scheduler/">試玩排班系統</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/01-lab-scheduler">看安裝說明與程式碼</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/01-lab-scheduler/README.zh-TW.md">看安裝說明與程式碼</a>
       </div>
     </div>
   </article>
@@ -78,7 +80,7 @@
       <p>儀器出問題先搜尋，沒有就新增一筆，下一個人就不用重查。待辦頁會自動算每個問題等了幾天，原因還沒填的會標出來。</p>
       <div class="actions">
         <a class="btn primary" href="qa-knowledge-base/">試玩問題知識庫</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/02-lab-qa-knowledge-base">看安裝說明與程式碼</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/02-lab-qa-knowledge-base/README.zh-TW.md">看安裝說明與程式碼</a>
       </div>
     </div>
   </article>
@@ -91,7 +93,7 @@
       <p>定時自動抓 PubMed 文獻、產業新聞和政府標案，用 AI 寫成中文摘要，業務不用自己讀原文。</p>
       <div class="actions">
         <a class="btn primary" href="literature-digest/">試玩文獻與新聞摘要</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/03-knowledge-hub">看安裝說明與程式碼</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/03-knowledge-hub/README.zh-TW.md">看安裝說明與程式碼</a>
       </div>
     </div>
   </article>
@@ -104,7 +106,7 @@
       <p>在 LINE 拍名片就存進共用資料庫，同事離職也不會斷了聯絡人。</p>
       <div class="actions">
         <a class="btn primary" href="business-card-bot/">試玩名片機器人</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/06-business-card-line-bot">看安裝說明與程式碼</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/06-business-card-line-bot/README.zh-TW.md">看安裝說明與程式碼</a>
       </div>
     </div>
   </article>
@@ -120,7 +122,7 @@
       <p>每天早上整理信件和行程，列出今天要回的信、要準備的會議。規則寫清楚：AI 只能擬草稿，不能自己寄信或改行事曆。</p>
       <div class="actions">
         <a class="btn primary" href="morning-briefing/">試玩晨間簡報</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/04-morning-admin-briefing">看給 AI 的指令與規則</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/04-morning-admin-briefing/README.zh-TW.md">看給 AI 的指令與規則</a>
       </div>
     </div>
   </article>
@@ -133,7 +135,7 @@
       <p>程式版照你定的規則列出整理建議，搬之前先預覽、可以復原，檔案權限一直留在自己的 Google 帳號。一般整理也可以直接交給 AI。</p>
       <div class="actions">
         <a class="btn primary" href="drive-organizer/">試玩資料夾整理</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/05-drive-shortcut-manager">看安裝說明與程式碼</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/05-drive-shortcut-manager/README.zh-TW.md">看安裝說明與程式碼</a>
       </div>
     </div>
   </article>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab &amp; Office Automation Toolkit | Demo site</title>
+<meta name="description" content="Lab and office automation tools built with Google Apps Script, Google Sheets, single HTML files and AI: 4 main tools and 2 AI workflow examples, each with a short intro video and a demo you can try in your browser.">
+<style>
+  /* Three main colors: deep blue (accents, buttons), ink (text), paper (background); light tints come from the blue */
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.35; margin: 0 0 12px; }
+  .lead { font-size: 17px; color: var(--ink-soft); margin: 0 0 28px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 40px; padding: 0; list-style: none; }
+  .stats li { background: var(--blue-tint); border-radius: 10px; padding: 12px 16px; flex: 1 1 200px; }
+  .stats b { display: block; font-size: 20px; color: var(--blue); }
+  h2 { font-size: 22px; margin: 56px 0 8px; }
+  .section-lead { color: var(--ink-soft); margin: 0 0 20px; }
+  .tool { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; overflow: hidden; margin: 0 0 28px; }
+  .tool video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
+  .tool .body { padding: 20px 22px 22px; }
+  .tool h3 { font-size: 19px; margin: 0 0 4px; }
+  .tool .tag { font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
+  .tool p { margin: 0 0 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.ghost { color: var(--blue); border: 1px solid var(--blue); }
+  .note { font-size: 14px; color: var(--ink-soft); background: #fff; border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--ink-soft); }
+  a { color: var(--blue); }
+  @media (max-width: 560px) { h1 { font-size: 25px; } main { padding-top: 52px; } .tool .body { padding: 16px; } }
+  .lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}
+</style>
+</head>
+<body>
+<a class="lang-switch" href="../" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a>
+<main>
+  <h1>Lab &amp; Office Automation Toolkit</h1>
+  <p class="lead">Small work tools I built as a project manager at a genetic testing lab, using Google Apps Script, Google Sheets, single HTML files and AI. No servers to run and no software to buy: the computer takes over the daily tasks that are repetitive and easy to get wrong. Each tool has a one- to two-minute intro video.</p>
+
+  <ul class="stats">
+    <li><b>2–3 hours of manual scheduling a month</b>replaced by one-click auto-scheduling plus drag-and-drop fine-tuning</li>
+    <li><b>4 main tools + 2 AI workflows</b>scheduler, troubleshooting knowledge base, literature digest, business card bot; morning briefing, Drive organizer</li>
+    <li><b>$0 for servers</b>data lives in Google Sheets, pages are hosted on free static hosting</li>
+  </ul>
+
+  <h2>Main tools</h2>
+  <p class="section-lead">Built around how the lab and the sales team actually work. You can try every one of them in your browser.</p>
+
+  <article class="tool" id="scheduler">
+    <video controls preload="none" playsinline poster="../videos/en/scheduler.jpg" src="../videos/en/scheduler.mp4" aria-label="Lab Scheduler intro video"></video>
+    <div class="body">
+      <h3>📅 Lab Scheduler</h3>
+      <p class="tag">Single HTML file + Apps Script + Google Sheets</p>
+      <p>Plans a whole month of shifts while respecting staff levels, leave, the order of experiment steps and shared instrument capacity. Then you fine-tune by drag and drop.</p>
+      <div class="actions">
+        <a class="btn primary" href="scheduler/">Try the scheduler</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/01-lab-scheduler">Setup guide and code</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="qa-knowledge-base">
+    <video controls preload="none" playsinline poster="../videos/en/qa-knowledge-base.jpg" src="../videos/en/qa-knowledge-base.mp4" aria-label="Lab Troubleshooting Knowledge Base intro video"></video>
+    <div class="body">
+      <h3>🔍 Lab Troubleshooting Knowledge Base</h3>
+      <p class="tag">Single HTML file + Apps Script + Google Sheets</p>
+      <p>When an instrument acts up, search first. If nothing is there, add a record so the next person does not have to dig again. The to-do page counts how many days each issue has been waiting and flags the ones with no cause yet.</p>
+      <div class="actions">
+        <a class="btn primary" href="qa-knowledge-base/">Try the knowledge base</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/02-lab-qa-knowledge-base">Setup guide and code</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="literature-digest">
+    <video controls preload="none" playsinline poster="../videos/en/literature-digest.jpg" src="../videos/en/literature-digest.mp4" aria-label="Knowledge Hub: AI Digest of Papers &amp; News intro video"></video>
+    <div class="body">
+      <h3>📚 Knowledge Hub: AI Digest of Papers &amp; News</h3>
+      <p class="tag">Apps Script + Gemini API + RSS (needs a Google account to run)</p>
+      <p>Automatically collects PubMed papers, industry news and public tenders on a schedule, and has AI write short summaries, so the sales team does not have to read every original.</p>
+      <div class="actions">
+        <a class="btn primary" href="literature-digest/">Try the digest</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/03-knowledge-hub">Setup guide and code</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="business-card-bot">
+    <video controls preload="none" playsinline poster="../videos/en/business-card-bot.jpg" src="../videos/en/business-card-bot.mp4" aria-label="Business Card LINE Bot intro video"></video>
+    <div class="body">
+      <h3>💬 Business Card LINE Bot</h3>
+      <p class="tag">Apps Script + LINE Messaging API (needs a LINE Official Account to run; the core recognition code is not public)</p>
+      <p>Snap a business card in LINE (a chat app widely used in Asia) and it goes straight into a shared contact database, so contacts are not lost when a colleague leaves.</p>
+      <div class="actions">
+        <a class="btn primary" href="business-card-bot/">Try the card bot</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/06-business-card-line-bot">Setup guide and code</a>
+      </div>
+    </div>
+  </article>
+
+  <h2>AI workflow examples</h2>
+  <p class="section-lead">These two jobs can now be handed straight to an AI assistant. The point is how to set rules for the AI, and when to use code versus AI.</p>
+
+  <article class="tool" id="morning-briefing">
+    <video controls preload="none" playsinline poster="../videos/en/morning-briefing.jpg" src="../videos/en/morning-briefing.mp4" aria-label="Morning Admin Briefing intro video"></video>
+    <div class="body">
+      <h3>☀️ Morning Admin Briefing</h3>
+      <p class="tag">Claude scheduled task + Gmail / Calendar</p>
+      <p>Every morning it sorts your email and schedule and lists the emails to answer and the meetings to prepare for today. The rules are explicit: the AI may only write drafts. It never sends email or changes your calendar on its own.</p>
+      <div class="actions">
+        <a class="btn primary" href="morning-briefing/">Try the briefing</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/04-morning-admin-briefing">Instructions and rules for the AI</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="drive-organizer">
+    <video controls preload="none" playsinline poster="../videos/en/drive-organizer.jpg" src="../videos/en/drive-organizer.mp4" aria-label="Drive Folder Organizer intro video"></video>
+    <div class="body">
+      <h3>🗂 Drive Folder Organizer</h3>
+      <p class="tag">Code version (Apps Script) or hand it to AI</p>
+      <p>The code version suggests how to tidy up based on rules you set. You preview before anything moves, you can undo, and file permissions always stay in your own Google account. Everyday tidying can also be handed to AI.</p>
+      <div class="actions">
+        <a class="btn primary" href="drive-organizer/">Try the organizer</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/05-drive-shortcut-manager">Setup guide and code</a>
+      </div>
+    </div>
+  </article>
+
+  <h2>About the demos and videos</h2>
+  <p class="note">The videos and demos use made-up data, and experiment, product and instrument names have been replaced with placeholders. The demos have no back end: data stays in your own browser. Parts that need LINE, Gmail or AI are simulated. Company, clinic and colleague names have been replaced with placeholders.</p>
+
+  <footer>
+    By Yu Chuan (Vicky) Wu · Code: <a href="https://github.com/lewiseaxe/lab-office-automation-toolkit">GitHub</a> (MIT License)
+  </footer>
+</main>
+</body>
+</html>

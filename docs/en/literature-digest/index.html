@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo | Knowledge Hub: AI Digest of Papers &amp; News</title>
+<meta name="description" content="Knowledge Hub demo: it collects new papers, industry news and public tenders on a schedule, and AI turns them into short summaries. All data is made up and stays in your own browser.">
+<style>
+  /* Three main colors: deep blue (accents, buttons), ink gray (text), off-white (background). Light tints come from the blue. */
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+    --line: #d5e0ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.75 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 96px; }
+  .back { display: inline-block; font-size: 14px; color: var(--blue); text-decoration: none; margin-bottom: 14px; }
+  .back:hover { text-decoration: underline; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
+  .lead { font-size: 16px; color: var(--ink-soft); margin: 0 0 22px; max-width: 760px; }
+
+  /* Simulated fetch */
+  .fetch { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 20px; }
+  .fetch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .btn { display: inline-block; border: 1px solid var(--blue); background: var(--blue); color: #fff; padding: 10px 18px;
+    border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--blue); padding: 6px 12px; font-size: 13px; }
+  .fetch-note { flex: 1 1 320px; font-size: 13.5px; line-height: 1.65; color: var(--ink-soft); margin: 0; }
+  .steps { list-style: none; margin: 16px 0 0; padding: 0; display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .steps.show { display: grid; }
+  .steps li { background: var(--paper); border-radius: 8px; padding: 9px 12px; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft);
+    border: 1px solid transparent; }
+  .steps li b { display: block; font-size: 12px; font-weight: 600; }
+  .steps li.doing { background: var(--blue-tint); color: var(--ink); border-color: var(--blue); }
+  .steps li.done { background: var(--blue-tint); color: var(--ink); }
+  .steps li.done b::after { content: " ✓"; color: var(--blue); }
+  .bar { height: 6px; background: var(--blue-tint); border-radius: 3px; margin-top: 12px; overflow: hidden; display: none; }
+  .bar.show { display: block; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .5s linear; }
+  .result { margin: 12px 0 0; font-size: 14px; display: none; }
+  .result.show { display: block; }
+  .result b { color: var(--blue); }
+
+  /* Main view: list on the left, details on the right */
+  .app { display: grid; grid-template-columns: 380px 1fr; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; height: 700px; }
+  .side { display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+  .side-head { background: var(--blue); color: #fff; padding: 13px 18px; display: flex; align-items: baseline; gap: 10px; }
+  .side-head strong { font-size: 17px; white-space: nowrap; }
+  .side-head span { margin-left: auto; font-size: 12px; opacity: .9; text-align: right; }
+  .toolbar { padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .search { width: 100%; padding: 9px 14px; border: 1px solid var(--line); border-radius: 20px; font-size: 14px; background: #fff; outline: none; margin-bottom: 10px; }
+  .search:focus { border-color: var(--blue); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 9px; }
+  .tab { flex: 1; text-align: center; padding: 7px 0; font-size: 14px; font-weight: 600; border-radius: 8px; cursor: pointer;
+    background: var(--blue-tint); color: var(--ink-soft); border: 0; position: relative; }
+  .tab.active { background: var(--blue); color: #fff; }
+  .tab .n { font-size: 12px; font-weight: 400; opacity: .85; }
+  .tab .dot { position: absolute; top: -5px; right: -3px; background: var(--ink); color: #fff; font-size: 10px; line-height: 1; padding: 3px 6px; border-radius: 9px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 12px; cursor: pointer; background: #fff; border: 1px solid var(--line); color: var(--ink-soft); }
+  .chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .list { flex: 1; overflow-y: auto; min-height: 0; }
+  .item { border-bottom: 1px solid var(--blue-tint); }
+  .item-btn { display: block; width: 100%; text-align: left; background: none; border: 0; border-right: 4px solid transparent; padding: 13px 16px; cursor: pointer; }
+  .item-btn:hover { background: var(--paper); }
+  .item.active .item-btn { background: var(--blue-tint); border-right-color: var(--blue); }
+  .item.fresh .item-btn { animation: flash 1.6s ease-out 1; }
+  @keyframes flash { from { background: #c9dcee; } to { background: transparent; } }
+  .item-top { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 4px; background: var(--blue-tint); color: var(--blue); }
+  .new { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--blue); color: #fff; }
+  .date { font-size: 12px; color: var(--ink-soft); margin-left: auto; }
+  .item-title { font-size: 15px; font-weight: 600; line-height: 1.5; }
+  .item-sub { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+  .item-pitch { font-size: 13px; color: var(--blue); margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .item-more { font-size: 12.5px; color: var(--blue); margin-top: 6px; display: none; }
+  .inline { display: none; padding: 4px 16px 18px; background: var(--blue-tint); }
+  .empty { padding: 40px 20px; text-align: center; color: var(--ink-soft); font-size: 14px; }
+
+  .detail { overflow-y: auto; padding: 28px 36px; min-height: 0; }
+  .placeholder { text-align: center; color: var(--ink-soft); margin-top: 150px; font-size: 15px; }
+  .placeholder b { display: block; font-size: 34px; color: var(--line); margin-bottom: 8px; }
+  .d-head { border-bottom: 2px solid var(--blue); padding-bottom: 14px; margin-bottom: 20px; }
+  .d-src { font-size: 13px; font-weight: 600; color: var(--blue); margin-bottom: 4px; }
+  .d-title { font-size: 21px; font-weight: 700; line-height: 1.45; margin: 0; }
+  .d-orig { font-size: 13px; color: var(--ink-soft); font-style: italic; margin-top: 6px; line-height: 1.5; }
+  .d-meta { font-size: 13px; color: var(--ink-soft); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sec { margin-bottom: 18px; }
+  .sec-label { font-size: 14px; font-weight: 700; color: var(--blue); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .ai { font-size: 11px; font-weight: 600; background: var(--blue-tint); color: var(--blue); padding: 1px 7px; border-radius: 4px; }
+  .copy { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--blue); background: none; border: 1px solid var(--blue); padding: 1px 10px; border-radius: 12px; cursor: pointer; }
+  .copy.ok { background: var(--blue); color: #fff; }
+  .box { font-size: 15px; line-height: 1.8; background: var(--paper); padding: 13px 16px; border-radius: 10px; margin: 0; white-space: pre-wrap; }
+  .box.pitch { background: var(--blue-tint); }
+  ul.box { list-style: none; white-space: normal; }
+  ul.box li { position: relative; padding-left: 18px; margin-bottom: 4px; }
+  ul.box li::before { content: ""; position: absolute; left: 3px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+  .d-foot { font-size: 13px; color: var(--ink-soft); border-left: 3px solid var(--blue); padding: 6px 12px; margin-top: 4px; }
+
+  .how { font-size: 14px; color: var(--ink-soft); background: #fff; border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 22px; }
+
+  @media (max-width: 820px) {
+    main { padding: 20px 14px 110px; }
+    h1 { font-size: 23px; }
+    .lead { font-size: 15px; }
+    .fetch { padding: 14px; }
+    .fetch .btn { width: 100%; }
+    .steps { grid-template-columns: 1fr 1fr; }
+    .app { display: block; height: auto; }
+    .side { border-right: 0; }
+    .side-head span { font-size: 11px; }
+    .list { overflow: visible; }
+    .detail { display: none; }
+    .item-more { display: block; }
+    .item.active .inline { display: block; }
+    .item.active .item-btn { border-right-color: transparent; }
+    .d-title { font-size: 17px; }
+    .d-head { margin-bottom: 14px; padding-top: 10px; }
+    .inline .box { background: #fff; }
+    .inline .box.pitch { background: #fff; border: 1px solid var(--blue); }
+  }
+  .lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}
+</style>
+</head>
+<body>
+<a class="lang-switch" href="../../literature-digest/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a>
+<main>
+  <a class="back" href="../">← Back to demo home</a>
+  <h1>Knowledge Hub: AI Digest of Papers &amp; News</h1>
+  <p class="lead">A computer collects new research papers, industry news and public tenders on a schedule, and AI writes the key points in plain language, so coworkers don't have to read every original. Press "Simulate auto-fetch" below to see how it works, then click any item to read the AI summary.</p>
+
+  <section class="fetch" aria-label="Simulated auto-fetch">
+    <div class="fetch-row">
+      <button class="btn" id="fetchBtn" type="button">▶ Simulate auto-fetch</button>
+      <p class="fetch-note">The real version needs no button. It runs on its own: <b>paper PDFs every hour</b>, <b>news every 6 hours</b>, <b>tenders every 12 hours</b>. Here the button lets you fast-forward through one run.
+        <button class="btn ghost" id="resetBtn" type="button" style="margin-left:6px">Reset demo data</button></p>
+    </div>
+    <ol class="steps" id="steps">
+      <li><b>Step 1</b>Fetching RSS feeds…</li>
+      <li><b>Step 2</b>Keeping what's relevant, dropping duplicates…</li>
+      <li><b>Step 3</b>AI is writing summaries…</li>
+      <li><b>Step 4</b>Saving to the Knowledge Hub…</li>
+    </ol>
+    <div class="bar" id="bar"><i></i></div>
+    <p class="result" id="result" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="app" aria-label="Knowledge Hub">
+    <div class="side">
+      <div class="side-head"><strong>Knowledge Hub</strong><span id="count"></span></div>
+      <div class="toolbar">
+        <input class="search" id="q" type="search" placeholder="Search titles, summaries, conclusions…" aria-label="Search">
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" data-type="pdf" role="tab">Papers <span class="n" id="n-pdf"></span></button>
+          <button class="tab" type="button" data-type="news" role="tab">News <span class="n" id="n-news"></span></button>
+          <button class="tab" type="button" data-type="bid" role="tab">Tenders <span class="n" id="n-bid"></span></button>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="detail" id="detail"></div>
+  </section>
+
+  <p class="how">This demo doesn't go online, doesn't really fetch anything, and doesn't really call an AI. All papers, news, tenders and numbers are made up, just to show how it works. The real version stores everything in Google Sheets and also emails a "weekly knowledge digest" every Monday.</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'demo_en_literature_digest_rounds';
+
+  /* ===== Made-up starting data ===== */
+  var SEED = [
+    // Papers
+    { type: 'pdf', dateStr: '2026-12-02', tag: 'New methods', journal: 'Example Journal A',
+      title: 'New genetic testing workflow cuts report time from 10 days to 4',
+      origTitle: 'A sample study on shortening turnaround time of a new genetic testing workflow',
+      summary: 'The team compared an old and a new testing workflow. The new one merges several manual steps, so reports come out much faster, with no loss in accuracy.',
+      points: '320 samples, each run through both workflows\nAverage report time: 10 days (old) vs. 4 days (new)\nThe two workflows agreed on 99% of results',
+      conclusion: 'The new workflow gets reports out faster with almost identical results. Worth a look for labs that want shorter wait times.' },
+    { type: 'pdf', dateStr: '2026-11-28', tag: 'Lab automation', journal: 'Example Journal B',
+      title: 'Lab automation: a robot arm splits samples, and human errors drop by half',
+      origTitle: 'A sample evaluation of automated sample handling in a mid-size laboratory',
+      summary: 'A mid-size lab handed sample splitting over to a machine and tracked errors and staff time for six months.',
+      points: '6 months, about 4,800 samples\nSplitting errors fell from 6 to 3 per 1,000 samples\nAbout 1.5 hours of manual work saved each day',
+      conclusion: 'Automated splitting cuts errors and saves staff time, but the first month needs time for process tuning and training.' },
+    { type: 'pdf', dateStr: '2026-11-21', tag: 'Quality', journal: 'Example Journal A',
+      title: 'Quality control: one extra QC sample a day spots problems two days sooner',
+      origTitle: 'A sample comparison of daily versus weekly quality control schedules',
+      summary: 'The study compared running QC samples once a week versus once a day, to see which catches instrument or reagent problems earlier.',
+      points: '12 labs compared over 1 year\nDaily QC found problems 2 days earlier on average\n30% fewer batches had to be redone',
+      conclusion: 'Daily QC costs a bit more, but it catches problems earlier and means fewer redos overall.' },
+    { type: 'pdf', dateStr: '2026-11-15', tag: 'Data analysis', journal: 'Example Journal C',
+      title: 'AI does a first pass on test data and cuts review time by 40%',
+      origTitle: 'A sample study of AI-assisted first-pass review of testing data',
+      summary: 'AI first sorted test data into "normal" and "needs a human look," then staff reviewed it. The study measured how much time this saved.',
+      points: '1,000 records in total\nManual review time down 40% on average\n2% of records the AI marked "normal" still needed a human fix',
+      conclusion: 'AI works well as a first-pass helper, but a person still has to confirm. It can\'t fully replace human review.' },
+    { type: 'pdf', dateStr: '2026-11-08', tag: 'New methods', journal: 'Example Journal B',
+      title: 'Works with tiny samples: a new workflow needs only half the material',
+      origTitle: 'A sample validation of a low-input genetic testing protocol',
+      summary: 'Some samples are too small for the standard workflow. The study tested an improved workflow that uses half the material and checked its success rate.',
+      points: '150 small samples tested\nSuccess rate 94% (standard workflow: 71%)\nAbout 10% higher cost per sample',
+      conclusion: 'The improved workflow makes small samples testable. The cost is a little higher but reasonable.' },
+    { type: 'pdf', dateStr: '2026-10-30', tag: 'Quality', journal: 'Example Journal C',
+      title: 'Samples shipped at the wrong temperature get redone three times as often',
+      origTitle: 'A sample analysis of transport temperature and repeat testing rates',
+      summary: 'The study tracked temperature logs during shipping and compared redo rates for samples kept in range versus out of range.',
+      points: 'Shipping temperature tracked for 2,400 samples\n8% of samples went out of range\nOut-of-range samples were redone 3 times as often',
+      conclusion: 'Shipping temperature has a big effect on test quality. Putting a temperature logger in every box is recommended.' },
+
+    // News
+    { type: 'news', dateStr: '2026-12-03', tag: 'Policy', source: 'Example News',
+      title: 'Precision medicine policy: regulator plans new rules for testing labs next year',
+      summary: 'The regulator plans to update rules for testing labs next year\nKey points: one standard report format, and QC records kept longer\n60-day comment period for the industry',
+      talkingPoint: 'The regulator just announced new lab rules. What do you think about a standard report format?' },
+    { type: 'news', dateStr: '2026-12-01', tag: 'Industry', source: 'Example Industry Daily',
+      title: 'Example Biotech expands its testing lab, aiming to double capacity',
+      summary: 'Example Biotech announced a testing lab expansion\nThe new lab should open in Q3 next year, doubling capacity\nIt will also bring in automation equipment',
+      talkingPoint: 'Many labs are expanding and automating lately. How much do you expect test volume to grow?' },
+    { type: 'news', dateStr: '2026-11-26', tag: 'New tech', source: 'Example Tech News',
+      title: 'New genetic testing instrument promises results within a day',
+      summary: 'Example Instruments launched a new testing instrument\nIt promises same-day runs and same-day results\nIt costs more than the last model, but less per sample',
+      talkingPoint: 'The new instrument promises results in one day. Would faster reports help you plan the next steps?' },
+    { type: 'news', dateStr: '2026-11-20', tag: 'Industry', source: 'Example News',
+      title: 'Survey: 7 in 10 lab managers say "not enough staff" is their biggest problem',
+      summary: 'Example Industry Association released its yearly survey\n7 in 10 lab managers say short staffing is their biggest problem\nHalf plan to bring in automation within two years',
+      talkingPoint: 'A recent survey says 7 in 10 labs are short-staffed. How is staffing on your team?' },
+    { type: 'news', dateStr: '2026-11-12', tag: 'Policy', source: 'Example Industry Daily',
+      title: 'Precision medicine policy: next year\'s grant budget up 20%',
+      summary: 'Next year\'s precision medicine grant budget is up 20%\nThe focus is equipment upgrades and staff training\nApplication rules expected before year end',
+      talkingPoint: 'The grant budget is going up next year. Are you planning to apply for an equipment upgrade?' },
+    { type: 'news', dateStr: '2026-11-05', tag: 'New tech', source: 'Example Tech News',
+      title: 'AI drafting test reports? What one lab learned in a 3-month trial',
+      summary: 'Example Testing Co. tried AI-written report drafts for three months\nStaff checked every draft before it went out\nReport writing time dropped about 30% on average',
+      talkingPoint: 'Some labs now use AI to draft reports. Would you trust AI to help write reports? What worries you most?' },
+
+    // Tenders
+    { type: 'bid', dateStr: '2026-12-04', tag: 'Testing services', org: 'Example City Health Dept.', status: 'Open',
+      amount: '$160,000', category: 'Services', product: 'Outsourced genetic testing', bidId: 'EX-001',
+      title: 'Outsourced genetic testing services for next year' },
+    { type: 'bid', dateStr: '2026-12-01', tag: 'Equipment', org: 'Example University', status: 'Open',
+      amount: '$400,000', category: 'Goods', product: 'Lab automation equipment', bidId: 'EX-002',
+      title: 'One automated sample-handling system for the lab' },
+    { type: 'bid', dateStr: '2026-11-25', tag: 'Reagents', org: 'Example County Medical Center', status: 'Request for quotes',
+      amount: 'Not disclosed', category: 'Goods', product: 'Test reagents', bidId: 'EX-003',
+      title: 'One year of test reagents and supplies (request for quotes)' },
+    { type: 'bid', dateStr: '2026-11-18', tag: 'Testing services', org: 'Example County Health Dept.', status: 'Awarded',
+      amount: '$115,000', category: 'Services', product: 'Outsourced testing', bidId: 'EX-004',
+      title: 'Outsourced community health testing services' },
+    { type: 'bid', dateStr: '2026-11-10', tag: 'Equipment', org: 'Example Research Institute', status: 'Awarded',
+      amount: '$285,000', category: 'Goods', product: 'Testing instruments', bidId: 'EX-005',
+      title: 'Replacing old genetic testing instruments' },
+    { type: 'bid', dateStr: '2026-11-03', tag: 'IT systems', org: 'Example City Government', status: 'Open',
+      amount: '$75,000', category: 'Services', product: 'Lab data management system', bidId: 'EX-006',
+      title: 'Lab data management system: setup and maintenance' }
+  ];
+
+  /* ===== Items added by each "Simulate auto-fetch" (3 per round, 3 rounds) ===== */
+  var ROUNDS = [
+    [
+      { type: 'pdf', tag: 'Lab automation', journal: 'Example Journal A',
+        title: 'Lab automation: barcode tracking brings labeling mistakes close to zero',
+        origTitle: 'A sample study on barcode tracking and labeling errors',
+        summary: 'The study compared handwritten labels with barcode tracking, counting how often samples were mislabeled or mixed up.',
+        points: '9 months, about 6,000 samples\nMislabels: 4 per 1,000 handwritten vs. under 1 per 1,000 with barcodes\nTime spent finding samples cut in half',
+        conclusion: 'Barcode tracking greatly reduces labeling mistakes and makes samples faster to find. It\'s a low-cost improvement.' },
+      { type: 'news', tag: 'Industry', source: 'Example News',
+        title: 'Example Testing Co. and Example University open a lab automation training center',
+        summary: 'Example Testing Co. and Example University announced a partnership\nA lab automation training center opens next spring\nAbout 100 lab staff will be trained in the first year',
+        talkingPoint: 'Schools are starting automation training courses. Does your team need this kind of training?' },
+      { type: 'bid', tag: 'Testing services', org: 'Example City Medical Center', status: 'Open',
+        amount: '$185,000', category: 'Services', product: 'Outsourced genetic testing', bidId: 'EX-007',
+        title: 'Two-year outsourced genetic testing services' }
+    ],
+    [
+      { type: 'pdf', tag: 'Data analysis', journal: 'Example Journal C',
+        title: 'Plain-language reports: readers who understand them jump from 5 in 10 to 8 in 10',
+        origTitle: 'A sample trial of plain-language testing reports',
+        summary: 'The study rewrote test reports in plain language, asked people to read them and answer questions, and checked whether understanding improved.',
+        points: '400 people took part\nCould state the key point correctly: 52% (original) vs. 81% (plain version)\nReading time about 2 minutes shorter',
+        conclusion: 'Plain-language reports help more people understand. Adding a one-page plain summary to the formal report is recommended.' },
+      { type: 'news', tag: 'Policy', source: 'Example Industry Daily',
+        title: 'Precision medicine policy: regulator to publish a plain-language report template',
+        summary: 'The regulator plans to publish a plain-language report template next month\nUsing it is optional, but labs are encouraged to\nThe goal is reports that people can easily understand',
+        talkingPoint: 'The regulator is pushing a plain-language report template. What do your patients ask most when reading reports?' },
+      { type: 'bid', tag: 'IT systems', org: 'Example County Health Dept.', status: 'Request for quotes',
+        amount: 'Not disclosed', category: 'Services', product: 'Report lookup system', bidId: 'EX-008',
+        title: 'Online test report lookup system (request for quotes)' }
+    ],
+    [
+      { type: 'pdf', tag: 'Quality', journal: 'Example Journal B',
+        title: 'Two labs swap samples to check each other and find 14 process issues in a year',
+        origTitle: 'A sample report on inter-laboratory exchange checks',
+        summary: 'Two labs swapped a few samples every month to check each other\'s work, then listed what could be improved after a year.',
+        points: '10 samples swapped each month for 1 year\n97% of results matched\n14 process issues found that could be improved',
+        conclusion: 'Labs checking each other find problems they usually can\'t see themselves, and it doesn\'t cost much.' },
+      { type: 'news', tag: 'New tech', source: 'Example Tech News',
+        title: 'New reagent stays stable at room temperature, so no more ice packs for shipping',
+        summary: 'Example Reagents launched a reagent that keeps at room temperature\nNo cold shipping needed, which saves on freight\nSupply expected to start in the first half of next year',
+        talkingPoint: 'A room-temperature reagent is coming. Have you had temperature problems when shipping samples?' },
+      { type: 'bid', tag: 'Reagents', org: 'Example University', status: 'Open',
+        amount: '$60,000', category: 'Goods', product: 'Test reagents', bidId: 'EX-009',
+        title: 'Test reagents and supplies for the teaching lab' }
+    ]
+  ];
+
+  var TYPE_NAME = { pdf: 'Papers', news: 'News', bid: 'Tenders' };
+  var TYPE_FULL = { pdf: 'Medical paper', news: 'Market news', bid: 'Public tender' };
+
+  var ALL = [], view = [], curType = 'pdf', curTag = '', kw = '', openId = null, busy = false;
+  var freshTypes = {}, uid = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function today() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function getRounds() { try { var n = parseInt(localStorage.getItem(KEY) || '0', 10); return isNaN(n) ? 0 : Math.min(Math.max(n, 0), ROUNDS.length); } catch (e) { return 0; } }
+  function setRounds(n) { try { localStorage.setItem(KEY, String(n)); } catch (e) { /* storage unavailable: keep in memory only */ } }
+  /* Date each round was fetched, so a reload still shows that day instead of today */
+  var DATES_KEY = KEY + '_dates', roundDates = [];
+  function getDates() {
+    try { var a = JSON.parse(localStorage.getItem(DATES_KEY) || '[]'); if (Array.isArray(a)) return a.filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }); } catch (e) {}
+    return [];
+  }
+  function setDates(a) { roundDates = a; try { localStorage.setItem(DATES_KEY, JSON.stringify(a)); } catch (e) { /* storage unavailable: keep in memory only */ } }
+  function clone(o, extra) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in extra) r[k] = extra[k]; r.id = 'i' + (++uid); return r; }
+
+  function load() {
+    ALL = SEED.map(function (o) { return clone(o, {}); });
+    var n = getRounds(), dates = getDates().slice(0, n);
+    while (dates.length < n) dates.push(today());
+    setDates(dates);
+    for (var i = 0; i < n; i++) addRound(i, false, dates[i]);
+  }
+  function addRound(i, fresh, date) {
+    var items = ROUNDS[i].map(function (o) { return clone(o, { dateStr: date || today(), isNew: true, fresh: fresh }); });
+    ALL = items.concat(ALL);
+    return items;
+  }
+
+  function bullets(t, cls) {
+    var items = String(t || '').split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    return '<ul class="box' + (cls ? ' ' + cls : '') + '">' + items.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>';
+  }
+  function blob(i) {
+    return [i.title, i.origTitle, i.journal, i.source, i.summary, i.points, i.conclusion, i.talkingPoint, i.org, i.status, i.amount, i.category, i.product, i.tag].join(' ').toLowerCase();
+  }
+
+  function buildChips() {
+    var tags = [];
+    ALL.forEach(function (i) { if (i.type === curType && tags.indexOf(i.tag) < 0) tags.push(i.tag); });
+    $('chips').innerHTML = '<button type="button" class="chip' + (curTag === '' ? ' active' : '') + '" data-tag="">All tags</button>' +
+      tags.map(function (t) { return '<button type="button" class="chip' + (curTag === t ? ' active' : '') + '" data-tag="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+  }
+
+  function apply() {
+    view = ALL.filter(function (i) {
+      if (i.type !== curType) return false;
+      if (curTag && i.tag !== curTag) return false;
+      if (kw && blob(i).indexOf(kw) < 0) return false;
+      return true;
+    });
+    var n = { pdf: 0, news: 0, bid: 0 };
+    ALL.forEach(function (i) { n[i.type]++; });
+    $('count').textContent = TYPE_NAME.pdf + ' ' + n.pdf + ' · ' + TYPE_NAME.news + ' ' + n.news + ' · ' + TYPE_NAME.bid + ' ' + n.bid;
+    ['pdf', 'news', 'bid'].forEach(function (t) { $('n-' + t).textContent = n[t]; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (el) {
+      var t = el.getAttribute('data-type');
+      el.classList.toggle('active', t === curType);
+      el.setAttribute('aria-selected', t === curType ? 'true' : 'false');
+      var dot = el.querySelector('.dot');
+      if (dot) el.removeChild(dot);
+      if (freshTypes[t] && t !== curType) { dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = 'New'; el.appendChild(dot); }
+    });
+    render();
+  }
+
+  function render() {
+    var l = $('list');
+    if (!view.length) { l.innerHTML = '<div class="empty">Nothing matches. Try another keyword.</div>'; showDetail(null); return; }
+    l.innerHTML = view.map(function (r) {
+      var sub = r.type === 'pdf' ? r.journal : (r.type === 'news' ? r.source : r.org + (r.amount ? ' · ' + r.amount : ''));
+      var pitch = r.type === 'pdf' ? r.conclusion : (r.type === 'news' ? r.talkingPoint : r.status + ' · ' + r.product);
+      var open = r.id === openId;
+      return '<div class="item' + (open ? ' active' : '') + (r.fresh ? ' fresh' : '') + '" data-id="' + r.id + '">' +
+        '<button type="button" class="item-btn" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<div class="item-top">' + (r.isNew ? '<span class="new">New</span>' : '') + '<span class="tag">' + esc(r.tag) + '</span><span class="date">' + esc(r.dateStr) + '</span></div>' +
+        '<div class="item-title">' + esc(r.title) + '</div>' +
+        '<div class="item-sub">' + esc(sub) + '</div>' +
+        '<div class="item-pitch">' + esc(pitch) + '</div>' +
+        '<div class="item-more">' + (open ? '▲ Hide' : '▼ Show AI summary') + '</div>' +
+        '</button>' +
+        '<div class="inline">' + (open ? detailHtml(r, 'm') : '') + '</div></div>';
+    }).join('');
+    view.forEach(function (r) { r.fresh = false; });
+    var cur = null;
+    view.forEach(function (r) { if (r.id === openId) cur = r; });
+    showDetail(cur);
+  }
+
+  function sec(label, body, copyId, ai) {
+    return '<div class="sec"><div class="sec-label">' + label + (ai ? '<span class="ai">AI-written</span>' : '') +
+      (copyId ? '<button type="button" class="copy" data-copy="' + copyId + '">Copy</button>' : '') + '</div>' + body + '</div>';
+  }
+
+  function detailHtml(it, p) {
+    var src = it.type === 'pdf' ? it.journal : (it.type === 'news' ? it.source : it.org);
+    var h = '<div class="d-head"><div class="d-src">' + esc(src) + '</div><h2 class="d-title">' + esc(it.title) + '</h2>' +
+      (it.origTitle ? '<div class="d-orig">Original title: ' + esc(it.origTitle) + '</div>' : '') +
+      '<div class="d-meta">' + (it.isNew ? '<span class="new">New</span>' : '') + '<span class="tag">' + esc(it.tag) + '</span><span class="tag">' + TYPE_FULL[it.type] + '</span><span>Date: ' + esc(it.dateStr) + '</span></div></div>';
+    if (it.type === 'pdf') {
+      h += sec('Summary', '<p class="box">' + esc(it.summary) + '</p>', '', true);
+      h += sec('Key numbers', bullets(it.points), '', true);
+      h += sec('Conclusion', '<p class="box" id="' + p + '-c">' + esc(it.conclusion) + '</p>', p + '-c', true);
+      h += '<p class="d-foot">The real version has an "Open original file" button here to open the paper itself. The demo data is made up, so there is no original.</p>';
+    } else if (it.type === 'news') {
+      h += sec('Sales conversation starter', '<p class="box pitch" id="' + p + '-c">' + esc(it.talkingPoint) + '</p>', p + '-c', true);
+      h += sec('Key points', bullets(it.summary), '', true);
+      h += '<p class="d-foot">The "sales conversation starter" is an opening line AI suggests for the sales team to use with clients. The real version also has an "Open original page" button.</p>';
+    } else {
+      var info = 'Agency: ' + it.org + '\nStatus: ' + it.status + '\nBudget / award amount: ' + it.amount + '\nCategory: ' + it.category + '\nMatching product: ' + it.product + '\nTender ID: ' + it.bidId;
+      h += sec('Tender details', '<p class="box" id="' + p + '-c">' + esc(info) + '</p>', p + '-c', false);
+      h += '<p class="d-foot">' + (it.status === 'Request for quotes'
+        ? '"Request for quotes" is the stage where an agency collects prices before the formal tender. You can\'t bid yet, but you can send a quote and specs.'
+        : 'Tender data already comes in neat fields, so it needs no AI summary and uses none of the AI quota.') + '</p>';
+    }
+    return h;
+  }
+
+  function showDetail(it) {
+    $('detail').innerHTML = it ? detailHtml(it, 'd')
+      : '<div class="placeholder"><b>☜</b>Click any item on the left,<br>and the AI summary appears here</div>';
+    if (it) $('detail').scrollTop = 0;
+  }
+
+  /* ===== Events ===== */
+  $('q').addEventListener('input', function (e) { kw = e.target.value.trim().toLowerCase(); apply(); });
+
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var el = e.target.closest('.tab'); if (!el) return;
+    curType = el.getAttribute('data-type'); curTag = ''; openId = null; freshTypes[curType] = false;
+    buildChips(); apply();
+  });
+  $('chips').addEventListener('click', function (e) {
+    var el = e.target.closest('.chip'); if (!el) return;
+    curTag = el.getAttribute('data-tag'); buildChips(); apply();
+  });
+  $('list').addEventListener('click', function (e) {
+    var cp = e.target.closest('.copy'); if (cp) return;
+    var btn = e.target.closest('.item-btn'); if (!btn) return;
+    var id = btn.parentNode.getAttribute('data-id');
+    openId = (openId === id) ? null : id;
+    render();
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.copy'); if (!b) return;
+    var el = $(b.getAttribute('data-copy')); if (!el) return;
+    var done = function () { b.textContent = 'Copied'; b.classList.add('ok'); setTimeout(function () { b.textContent = 'Copy'; b.classList.remove('ok'); }, 1500); };
+    var text = el.innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text) {
+    try { var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); } catch (e) { /* copy failed: skip */ }
+  }
+
+  /* ===== Simulated auto-fetch ===== */
+  var STEP_MS = 1100;
+  $('fetchBtn').addEventListener('click', function () {
+    if (busy) return;
+    busy = true;
+    var btn = $('fetchBtn'), steps = $('steps').children, bar = $('bar'), fill = bar.firstElementChild, res = $('result');
+    var round = getRounds(), hasNew = round < ROUNDS.length;
+    btn.disabled = true; btn.textContent = 'Fetching…';
+    $('resetBtn').disabled = true; $('resetBtn').title = 'Fetching. Reset in a moment.';
+    res.classList.remove('show');
+    $('steps').classList.add('show'); bar.classList.add('show');
+    Array.prototype.forEach.call(steps, function (li) { li.className = ''; });
+    fill.style.width = '0';
+    var i = 0;
+    (function next() {
+      if (i > 0) steps[i - 1].className = 'done';
+      if (i < steps.length) {
+        steps[i].className = 'doing';
+        fill.style.width = ((i + 1) / steps.length * 100) + '%';
+        i++; setTimeout(next, STEP_MS);
+        return;
+      }
+      if (hasNew) {
+        var d = today();
+        var items = addRound(round, true, d);
+        setDates(roundDates.slice(0, round).concat([d]));
+        setRounds(round + 1);
+        items.forEach(function (it) { freshTypes[it.type] = true; });
+        freshTypes[curType] = false;
+        curTag = ''; kw = ''; $('q').value = '';
+        buildChips(); apply();
+        res.innerHTML = 'Done! <b>3 new items</b> this time: 1 paper, 1 news item, 1 tender. They sit at the top of each list, marked "New." Click one to read the AI summary.';
+      } else {
+        res.innerHTML = '<b>Nothing new</b> this time. The real version works the same way: duplicates are skipped automatically, never saved twice. Press "Reset demo data" to play again from the start.';
+      }
+      res.classList.add('show');
+      btn.disabled = false; btn.textContent = '▶ Simulate another fetch';
+      $('resetBtn').disabled = false; $('resetBtn').title = '';
+      busy = false;
+    })();
+  });
+
+  $('resetBtn').addEventListener('click', function () {
+    if (busy) return;
+    setRounds(0); setDates([]); freshTypes = {}; openId = null; curTag = ''; kw = ''; $('q').value = '';
+    load(); buildChips(); apply();
+    $('steps').classList.remove('show'); $('bar').classList.remove('show');
+    $('result').textContent = 'Back to the original demo data.'; $('result').classList.add('show');
+    $('fetchBtn').textContent = '▶ Simulate auto-fetch';
+  });
+
+  load(); buildChips(); apply();
+})();
+</script>
+
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:280px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:200px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>Demo: all data is made up, and nothing connects to outside services.</span>
+<a href="../">Back to home</a>
+<button type="button" aria-label="Close demo notice" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+</body>
+</html>

@@ -20,6 +20,7 @@ token*.json
 *.zip
 *.mp4
 !docs/videos/*.mp4
+!docs/videos/en/*.mp4
 *.wav
 班表*
 實際班表/

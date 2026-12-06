@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo | Business Card LINE Bot</title>
+<meta name="description" content="Try the Business Card LINE Bot: tap a business card to use it as a sample photo, then watch the bot read it, save it to a shared contact list, and add notes. All data is made up.">
+<style>
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+    --line: #c9d9ea;
+    --green: #a5e3a0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--blue); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 96px; }
+  .back { display: inline-block; font-size: 14px; margin-bottom: 10px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
+  .lead { font-size: 16px; color: var(--ink-soft); margin: 0 0 24px; max-width: 760px; }
+  .cols { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+  .col-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+  .col-title span { display: inline-block; background: var(--blue); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 24px; text-align: center; font-size: 13px; margin-right: 6px; }
+
+  /* ---------- Phone ---------- */
+  .phone { background: #fff; border: 2px solid var(--ink); border-radius: 28px; overflow: hidden; }
+  .chat-head { background: var(--ink); color: #fff; padding: 12px 16px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--blue-tint); color: var(--blue); display: grid; place-items: center; font-size: 15px; flex: 0 0 auto; }
+  .chat-head small { display: block; font-weight: 400; font-size: 11px; opacity: .8; line-height: 1.3; }
+  .chat { height: 430px; overflow-y: auto; background: var(--blue-tint); padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { display: flex; gap: 6px; max-width: 100%; }
+  .msg.me { justify-content: flex-end; }
+  .msg .avatar { width: 26px; height: 26px; font-size: 13px; background: #fff; }
+  .bubble { max-width: 82%; padding: 8px 12px; border-radius: 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .bot .bubble { background: #fff; border-top-left-radius: 4px; }
+  .me .bubble { background: var(--green); border-top-right-radius: 4px; }
+  .bubble.photo { padding: 6px; }
+  .typing { color: var(--ink-soft); }
+  .typing i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); margin-left: 3px; animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+  /* Scan result card */
+  .flex { background: #fff; border-radius: 14px; width: 272px; max-width: 88%; overflow: hidden; font-size: 13px; }
+  .flex .fbody { padding: 12px 14px 8px; }
+  .flex .fnote { font-size: 11px; color: var(--ink-soft); }
+  .flex .fname { font-weight: 700; font-size: 17px; margin: 2px 0 8px; }
+  .frow { display: flex; gap: 8px; line-height: 1.5; margin-bottom: 3px; }
+  .frow .k { flex: 0 0 62px; color: var(--ink-soft); }
+  .frow .v { flex: 1; min-width: 0; word-break: break-word; }
+  .frow input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 13px; background: var(--paper); }
+  .fwarn { background: var(--blue-tint); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 12px; line-height: 1.5; }
+  .fwarn b { display: block; }
+  .fhint { font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height: 1.5; }
+  .ffoot { padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .ffoot .r { display: flex; gap: 6px; }
+  .fbtn { flex: 1; border: 0; border-radius: 8px; padding: 7px 6px; font-size: 13px; font-weight: 600; background: var(--blue-tint); color: var(--ink); }
+  .fbtn.primary { background: var(--blue); color: #fff; }
+  .fbtn:disabled { opacity: .45; cursor: default; }
+
+  .quick { display: flex; gap: 6px; padding: 8px 10px 0; flex-wrap: wrap; background: #fff; }
+  .quick:empty { display: none; }
+  .quick button { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+  .inputbar { display: flex; gap: 6px; padding: 8px 10px; background: #fff; }
+  .inputbar input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; background: var(--paper); }
+  .inputbar button { border: 0; background: var(--blue); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+
+  .tray { border-top: 1px solid var(--line); padding: 10px 10px 14px; background: #fff; }
+  .tray p { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+  .tray-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pick { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 6px 6px 7px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  .pick:hover, .pick:focus-visible { border-color: var(--blue); outline: none; }
+  .pick:disabled { opacity: .5; cursor: default; }
+  .pick .go { font-size: 12px; font-weight: 700; color: var(--blue); text-align: center; }
+
+  /* Business cards drawn with CSS */
+  .bcard { background: #fff; border: 1px solid var(--line); border-radius: 4px; aspect-ratio: 16 / 10; position: relative; overflow: hidden; text-align: left; line-height: 1.3; }
+  .bcard::before { content: ""; position: absolute; background: var(--blue); }
+  .bcard.s1::before { left: 0; top: 0; bottom: 0; width: 8%; }
+  .bcard.s2::before { left: 0; right: 0; top: 0; height: 16%; }
+  .bcard.s3::before { right: 8%; top: 12%; width: 14%; aspect-ratio: 1; border-radius: 50%; }
+  .bcard .t { position: absolute; left: 16%; right: 6%; top: 24%; }
+  .bcard.s3 .t { left: 8%; }
+  .bcard .n { font-weight: 700; font-size: 11px; display: block; white-space: nowrap; }
+  .bcard .c { font-size: 8.5px; color: var(--ink-soft); display: block; white-space: nowrap; }
+  .bcard .ti { display: none; }
+  .bcard .more { display: none; }
+  .bcard.big { width: 200px; }
+  .bcard.big .n { font-size: 16px; }
+  .bcard.big .c { font-size: 10.5px; }
+  .bcard.big .ti { display: block; font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+  .bcard.big .more { display: block; font-size: 9px; color: var(--ink-soft); margin-top: 6px; line-height: 1.45; white-space: nowrap; }
+
+  /* ---------- Contact list ---------- */
+  .lib { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; padding: 18px 20px 20px; }
+  .lib-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .lib h2 { font-size: 19px; margin: 0; }
+  .lib .tagline { font-size: 13px; color: var(--ink-soft); margin: 0 0 14px; }
+  .reset { border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 13px; padding: 4px 10px; color: var(--ink-soft); }
+  .srow { display: flex; gap: 8px; }
+  .srow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--paper); }
+  .srow input:focus, .inputbar input:focus, .nform input:focus { outline: 2px solid var(--blue); outline-offset: 0; }
+  .btn { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .tip { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+  .count { font-size: 13px; color: var(--ink-soft); margin: 14px 0 6px; }
+  .item { border: 1px solid var(--blue-tint); border-radius: 10px; margin-bottom: 8px; transition: background-color .6s, border-color .6s; }
+  .item.flash { background: var(--blue-tint); border-color: var(--blue); }
+  .item-head { display: flex; width: 100%; text-align: left; background: none; border: 0; padding: 10px 14px; gap: 10px; align-items: center; }
+  .item-head .who { flex: 1; min-width: 0; }
+  .item-head b { font-size: 16px; }
+  .ntag { color: var(--blue); font-weight: 700; font-size: 14px; margin-left: 6px; }
+  .newtag { background: var(--blue); color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; font-weight: 600; }
+  .item-head .sub { display: block; font-size: 13px; color: var(--ink-soft); }
+  .item-head .arrow { color: var(--blue); font-size: 13px; flex: 0 0 auto; }
+  .detail { padding: 2px 14px 14px; font-size: 14px; }
+  .detail dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; gap: 2px 10px; }
+  .detail dt { color: var(--ink-soft); }
+  .detail dd { margin: 0; word-break: break-word; }
+  .nlist { background: var(--blue-tint); border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .nform { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .nform .lb { font-size: 13px; color: var(--ink-soft); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 2px 12px; font-size: 13px; }
+  .nform input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: var(--paper); }
+  .empty { color: var(--ink-soft); font-size: 14px; padding: 16px 0; }
+  .foot { font-size: 13px; color: var(--ink-soft); margin-top: 28px; }
+
+  @media (max-width: 860px) {
+    .cols { grid-template-columns: 1fr; }
+    .phone-col { max-width: 420px; width: 100%; margin: 0 auto; }
+  }
+  @media (max-width: 560px) {
+    main { padding: 24px 14px 110px; }
+    h1 { font-size: 23px; }
+    .lib { padding: 14px; }
+    .chat { height: 400px; }
+  }
+  .lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}
+</style>
+</head>
+<body>
+<a class="lang-switch" href="../../business-card-bot/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a>
+<main>
+  <a class="back" href="../">← Back to demo home</a>
+  <h1>💬 Business Card LINE Bot</h1>
+  <p class="lead">Snap a business card in LINE (a chat app widely used in Asia), and the bot reads the text and saves it to a contact list the whole company shares. When a coworker leaves, their contacts stay. Tap "Snap this" under a card at the bottom of the phone, then tap "Save" and watch a new entry appear in the list.</p>
+
+  <div class="cols">
+    <section class="phone-col" aria-label="Chat screen on a phone">
+      <p class="col-title"><span>1</span>Phone: snap a card in the chat</p>
+      <div class="phone">
+        <div class="chat-head"><div class="avatar">📇</div><div>Card Helper<small>The company card bot (demo)</small></div></div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="quick" id="quick"></div>
+        <form class="inputbar" id="sendForm" autocomplete="off">
+          <input type="text" id="chatInput" maxlength="60" placeholder="Search a name or company" aria-label="Type a message">
+          <button type="submit">Send</button>
+        </form>
+        <div class="tray">
+          <p>3 cards on the desk. Tap one to fake a photo:</p>
+          <div class="tray-grid" id="tray"></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Contact list on the web">
+      <p class="col-title"><span>2</span>Computer: the shared company contact list</p>
+      <div class="lib">
+        <div class="lib-head">
+          <h2>Business Card Database</h2>
+          <button type="button" class="reset" id="resetBtn">Restart demo</button>
+        </div>
+        <p class="tagline">Smooth handovers: every contact anyone collects stays with the company</p>
+        <div class="srow">
+          <input type="text" id="q" placeholder="Name, company, email…" aria-label="Search cards">
+          <button type="button" class="btn primary" id="searchBtn">Search</button>
+        </div>
+        <p class="tip">Tip: tap an entry to see the full details. If someone has left their job, tap "📝 Note" and write a line. Every coworker will see it.</p>
+        <div class="count" id="count"></div>
+        <div id="results"></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot">This page is a demo. It does not connect to LINE and does not really read images. The people and companies on the cards are made up. The real version needs a LINE Official Account to work.</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'demo_en_cardbot_contacts_v1';
+  var ME = 'You';
+  var NOTE_QUICK = ['Left the company', 'Retired', 'Changed jobs', 'Number not working'];
+  var FIELDS = [['company', 'Company'], ['department', 'Dept.'], ['title', 'Title'], ['email', 'Email'], ['phone', 'Phone'], ['mobile', 'Mobile'], ['address', 'Address']];
+
+  /* The three cards on the desk (all made up) */
+  var DESK = [
+    { style: 's1', name: 'Sam Lee', company: 'Example Tech', department: 'Sales', title: 'Sales Manager',
+      email: 'sam.lee@example.com', phone: '555-0100 ext. 101', mobile: '555-0101', address: '5F, 1 Example Road, Sample City' },
+    { style: 's2', name: 'Mia Chen', company: 'Example Clinic', department: 'Admin Office', title: 'Team Lead',
+      email: 'mia.chen@example.com', phone: '555-0100 ext. 202', mobile: '555-0102', address: '2 Example Avenue, Sample City' },
+    { style: 's3', name: 'Leo Lin', company: 'Example Co.', department: 'Purchasing', title: 'Purchasing Manager',
+      email: 'leo.lin@example.com', phone: '555-0100 ext. 303', mobile: '555-0103', address: '8F, 3 Example Street, Sample City' }
+  ];
+
+  /* Entries already in the list (all made up) */
+  var SEED = [
+    { id: 's1', name: 'Grace Chang', company: 'Example Co.', department: 'Sales', title: 'Sales Manager', email: 'grace.chang@example.com',
+      phone: '555-0100 ext. 11', mobile: '555-0111', address: '10 Example Road, Sample City', uploader: 'Alex', createdAt: '2026-10-08', notes: [] },
+    { id: 's2', name: 'David Li', company: 'Example Tech', department: 'R&D', title: 'Engineer', email: 'david.li@example.com',
+      phone: '555-0100 ext. 12', mobile: '', address: '20 Example Lane, Sample Town', uploader: 'Bea', createdAt: '2026-10-21', notes: [] },
+    { id: 's3', name: 'Joy Huang', company: 'Example Clinic', department: 'Purchasing', title: 'Buyer', email: 'joy.huang@example.com',
+      phone: '555-0100 ext. 13', mobile: '555-0113', address: '2 Example Avenue, Sample City', uploader: 'Alex', createdAt: '2026-11-02', notes: [] },
+    { id: 's4', name: 'Kevin Wu', company: 'Example Tech', department: 'Product', title: 'Product Manager', email: 'kevin.wu@example.com',
+      phone: '555-0100 ext. 14', mobile: '555-0114', address: '20 Example Lane, Sample Town', uploader: 'Cody', createdAt: '2026-11-12',
+      notes: [{ text: 'Left the company, contact David Li', author: 'Bea', time: '2026-11-28' }] },
+    { id: 's5', name: 'Amy Chou', company: 'Example Co.', department: 'Admin', title: 'Office Manager', email: 'amy.chou@example.com',
+      phone: '555-0100 ext. 15', mobile: '', address: '10 Example Road, Sample City', uploader: 'Cody', createdAt: '2026-11-20', notes: [] }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function today() { var d = new Date(); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+
+  /* ---------- Data: stored only in this browser ---------- */
+  var contacts;
+  function load() {
+    try { var raw = localStorage.getItem(KEY); if (raw) { var a = JSON.parse(raw); if (Array.isArray(a)) return a; } } catch (e) {}
+    return clone(SEED);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(contacts)); } catch (e) {} }
+  contacts = load();
+
+  function findSame(card) {
+    return contacts.filter(function (c) { return (card.email && c.email === card.email) || (c.name === card.name && c.company === card.company); })[0];
+  }
+  function setNote(c, text, author) {
+    c.notes = (c.notes || []).filter(function (n) { return n.author !== author; });
+    c.notes.unshift({ text: text, author: author, time: today() });
+    save();
+  }
+
+  /* ---------- Contact list (right) ---------- */
+  var openId = '', noteFormId = '', newIds = {};
+  function matches(c, q) {
+    if (!q) return true;
+    var hay = [c.name, c.company, c.department, c.title, c.email, c.phone, c.mobile, c.address, c.uploader]
+      .concat((c.notes || []).map(function (n) { return n.text; })).join(' ').toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderLib() {
+    var q = $('q').value.trim();
+    var list = contacts.filter(function (c) { return matches(c, q); });
+    $('count').textContent = q ? ('Found ' + list.length + ' (out of ' + contacts.length + ')') : (contacts.length + ' cards in total, newest first');
+    var box = $('results'); box.textContent = '';
+    if (!list.length) { box.appendChild(el('div', 'empty', 'No matching cards. Try a shorter word, like part of the company name.')); return; }
+    list.forEach(function (c) {
+      var item = el('div', 'item'); item.id = 'item-' + c.id;
+      var head = el('button', 'item-head'); head.type = 'button'; head.setAttribute('aria-expanded', openId === c.id ? 'true' : 'false');
+      var who = el('span', 'who');
+      who.appendChild(el('b', '', c.name));
+      if (c.notes && c.notes.length) who.appendChild(el('span', 'ntag', '[' + c.notes[0].text + ']'));
+      if (newIds[c.id]) who.appendChild(el('span', 'newtag', 'Just saved'));
+      who.appendChild(el('span', 'sub', [c.company, c.title].filter(Boolean).join(' · ')));
+      head.appendChild(who);
+      head.appendChild(el('span', 'arrow', openId === c.id ? 'Hide ▲' : 'Details ▼'));
+      head.onclick = function () { openId = openId === c.id ? '' : c.id; noteFormId = ''; renderLib(); };
+      item.appendChild(head);
+      if (openId === c.id) item.appendChild(detail(c));
+      box.appendChild(item);
+    });
+  }
+  function detail(c) {
+    var d = el('div', 'detail'), dl = el('dl');
+    FIELDS.forEach(function (f) { if (c[f[0]]) { dl.appendChild(el('dt', '', f[1])); dl.appendChild(el('dd', '', c[f[0]])); } });
+    dl.appendChild(el('dt', '', 'Saved by')); dl.appendChild(el('dd', '', c.uploader + ', ' + c.createdAt));
+    d.appendChild(dl);
+    if (c.notes && c.notes.length) {
+      d.appendChild(el('div', 'nlist', c.notes.map(function (n) { return '📝 ' + n.text + ' (' + n.author + ' ' + n.time.slice(5).replace('-', '/') + ')'; }).join('\n')));
+    }
+    var acts = el('div', 'acts');
+    var nb = el('button', 'btn', '📝 Note'); nb.type = 'button';
+    nb.onclick = function () { noteFormId = noteFormId === c.id ? '' : c.id; renderLib(); };
+    var cp = el('button', 'btn', 'Copy details'); cp.type = 'button';
+    cp.onclick = function () {
+      var text = [c.name].concat(FIELDS.map(function (f) { return c[f[0]] ? f[1] + ': ' + c[f[0]] : ''; })).filter(Boolean).join('\n');
+      var done = function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy details'; }, 1500); };
+      try { navigator.clipboard.writeText(text).then(done, done); } catch (e) { done(); }
+    };
+    acts.appendChild(nb); acts.appendChild(cp); d.appendChild(acts);
+    if (noteFormId === c.id) d.appendChild(noteForm(c));
+    return d;
+  }
+  function noteForm(c) {
+    var f = el('div', 'nform');
+    f.appendChild(el('div', 'lb', 'Note for "' + c.name + '" (all coworkers can see it):'));
+    var chips = el('div', 'chips');
+    var inp = el('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = 'e.g. Left the company, moved to Company X, contact Ms. Lee'; inp.setAttribute('aria-label', 'Note text');
+    NOTE_QUICK.forEach(function (t) { var b = el('button', 'chip', t); b.type = 'button'; b.onclick = function () { inp.value = t; inp.focus(); }; chips.appendChild(b); });
+    f.appendChild(chips); f.appendChild(inp);
+    var row = el('div', 'acts');
+    var ok = el('button', 'btn primary', 'Save note'); ok.type = 'button';
+    var no = el('button', 'btn', 'Cancel'); no.type = 'button';
+    function send() { var t = inp.value.trim(); if (!t) { inp.focus(); return; } setNote(c, t, ME); noteFormId = ''; renderLib(); flash(c.id, false); }
+    ok.onclick = send; no.onclick = function () { noteFormId = ''; renderLib(); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+    row.appendChild(ok); row.appendChild(no); f.appendChild(row);
+    return f;
+  }
+  function flash(id, scroll) {
+    var it = $('item-' + id); if (!it) return;
+    it.classList.add('flash');
+    if (scroll && it.scrollIntoView && window.matchMedia('(min-width: 861px)').matches) it.scrollIntoView({ block: 'nearest' });
+    setTimeout(function () { var x = $('item-' + id); if (x) x.classList.remove('flash'); }, 2600);
+  }
+  $('q').addEventListener('input', renderLib);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') renderLib(); });
+  $('searchBtn').onclick = renderLib;
+
+  /* ---------- Chat (left) ---------- */
+  var chat = $('chat'), busy = false, noteTarget = null;
+  var SEARCH_PH = 'Search a name or company';
+  function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+  function row(side) {
+    var r = el('div', 'msg ' + side);
+    if (side === 'bot') r.appendChild(el('div', 'avatar', '📇'));
+    chat.appendChild(r); return r;
+  }
+  function botText(text) { var r = row('bot'); r.appendChild(el('div', 'bubble', text)); scrollDown(); return r; }
+  function meText(text) { var r = row('me'); r.appendChild(el('div', 'bubble', text)); scrollDown(); return r; }
+  function setQuick(labels, handler) {
+    var q = $('quick'); q.textContent = '';
+    (labels || []).forEach(function (t) { var b = el('button', '', t); b.type = 'button'; b.onclick = function () { handler(t); }; q.appendChild(b); });
+    scrollDown();
+  }
+  function cardEl(card, big) {
+    var c = el('div', 'bcard ' + card.style + (big ? ' big' : ''));
+    var t = el('div', 't');
+    t.appendChild(el('span', 'n', card.name));
+    t.appendChild(el('span', 'c', card.company));
+    t.appendChild(el('span', 'ti', card.title));
+    t.appendChild(el('span', 'more', card.phone + '\n' + card.email));
+    t.lastChild.style.whiteSpace = 'pre';
+    c.appendChild(t); return c;
+  }
+  function setBusy(b) {
+    busy = b;
+    Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (x) { x.disabled = b; });
+  }
+
+  function shoot(i) {
+    if (busy) return;
+    setBusy(true); noteTarget = null; setQuick([]); $('chatInput').placeholder = SEARCH_PH;
+    var r = row('me'); var b = el('div', 'bubble photo'); b.appendChild(cardEl(DESK[i], true)); r.appendChild(b); scrollDown();
+    var t = row('bot'); var tb = el('div', 'bubble typing', 'Reading the card…');
+    tb.appendChild(el('i')); tb.appendChild(el('i')); tb.appendChild(el('i')); t.appendChild(tb); scrollDown();
+    setTimeout(function () {
+      chat.removeChild(t);
+      var card = clone(DESK[i]); delete card.style;
+      resultCard({ card: card, done: false, editing: false, note: '' });
+      setBusy(false);
+    }, 1200);
+  }
+
+  /* Scan result card: Save / Edit / Cancel. For someone already in the list: Update entry / Save as new */
+  function resultCard(st) {
+    var r = row('bot'); var box = el('div', 'flex'); r.appendChild(box);
+    function draw() {
+      box.textContent = '';
+      var same = findSame(st.card);
+      var body = el('div', 'fbody');
+      if (st.note) body.appendChild(el('div', 'fnote', st.note));
+      body.appendChild(el('div', 'fname', st.card.name || '(No name found)'));
+      var inputs = {};
+      (st.editing ? [['name', 'Name']].concat(FIELDS) : FIELDS).forEach(function (f) {
+        if (!st.editing && !st.card[f[0]]) return;
+        var fr = el('div', 'frow'); fr.appendChild(el('span', 'k', f[1]));
+        if (st.editing) {
+          var v = el('span', 'v'), inp = el('input'); inp.type = 'text'; inp.value = st.card[f[0]] || ''; inp.maxLength = 60; inp.setAttribute('aria-label', f[1]);
+          inputs[f[0]] = inp; v.appendChild(inp); fr.appendChild(v);
+        } else fr.appendChild(el('span', 'v', st.card[f[0]]));
+        body.appendChild(fr);
+      });
+      if (same && !st.editing && !st.done) {
+        var w = el('div', 'fwarn'); w.appendChild(el('b', '', '⚠️ A coworker may have met this person'));
+        w.appendChild(document.createTextNode('• ' + same.name + ' · ' + same.company + '\n  ' + same.uploader + ', ' + same.createdAt));
+        w.style.whiteSpace = 'pre-wrap'; body.appendChild(w);
+      }
+      if (!st.editing) body.appendChild(el('div', 'fhint', 'Something wrong? Tap "Edit" to fix it. If it looks right, tap "' + (same ? 'Update entry' : 'Save') + '".'));
+      box.appendChild(body);
+
+      var foot = el('div', 'ffoot');
+      function btn(label, primary, fn) {
+        var b = el('button', 'fbtn' + (primary ? ' primary' : ''), label); b.type = 'button'; b.disabled = st.done; b.onclick = fn; return b;
+      }
+      if (st.editing) {
+        foot.appendChild(btn('Done', true, function () {
+          Object.keys(inputs).forEach(function (k) { st.card[k] = inputs[k].value.trim(); });
+          st.editing = false; st.note = 'Edited.'; draw(); scrollDown();
+        }));
+      } else {
+        if (same) {
+          foot.appendChild(btn('Update entry', true, function () { finish('upd', same); }));
+          foot.appendChild(btn('Save as new', false, function () { finish('new'); }));
+        } else foot.appendChild(btn('Save', true, function () { finish('save'); }));
+        var r2 = el('div', 'r');
+        r2.appendChild(btn('Edit', false, function () { st.editing = true; draw(); scrollDown(); }));
+        r2.appendChild(btn('Cancel', false, function () { st.done = true; draw(); botText('Canceled this card.'); }));
+        foot.appendChild(r2);
+      }
+      box.appendChild(foot);
+    }
+    function finish(mode, same) {
+      if (!String(st.card.name || '').trim()) { botText('No name found on the card. Tap "Edit" to add one.'); return; }
+      st.done = true; draw();
+      var c, head;
+      if (mode === 'upd') {
+        c = same; Object.keys(st.card).forEach(function (k) { c[k] = st.card[k]; });
+        contacts = [c].concat(contacts.filter(function (x) { return x !== c; }));
+        head = 'Updated the existing entry. No duplicate added.';
+      } else {
+        c = clone(st.card); c.id = 'n' + Date.now(); c.uploader = ME; c.createdAt = today(); c.notes = [];
+        contacts.unshift(c); head = 'Saved to the database.';
+      }
+      newIds[c.id] = true; save();
+      $('q').value = ''; openId = ''; noteFormId = ''; renderLib(); flash(c.id, true);
+      botText(head + '\nThe contact list has a new entry (on the right on a computer; scroll down on a phone).');
+      savedCard(c);
+    }
+    draw(); scrollDown();
+  }
+
+  /* Saved card with a "📝 Note" button */
+  function savedCard(c) {
+    var r = row('bot'); var box = el('div', 'flex'); r.appendChild(box);
+    var body = el('div', 'fbody');
+    body.appendChild(el('div', 'fname', c.name));
+    body.appendChild(el('div', 'fnote', [c.company, c.title].filter(Boolean).join(' · ')));
+    box.appendChild(body);
+    var foot = el('div', 'ffoot');
+    var b = el('button', 'fbtn', '📝 Note (left job, etc.)'); b.type = 'button';
+    b.onclick = function () { meText('Add a note for "' + c.name + '"'); askNote(c); };
+    foot.appendChild(b); box.appendChild(foot); scrollDown();
+  }
+  function askNote(c) {
+    noteTarget = c.id;
+    var mine = (c.notes || []).filter(function (n) { return n.author === ME; })[0];
+    botText('What note should I add for "' + c.name + '"?\nType it, or tap a button below. For example: Left the company, moved to Company X, contact Ms. Lee.\nEveryone who finds this person will see it next to the name.' +
+      (mine ? '\n\nYour earlier note: ' + mine.text + ' (type again to replace it)' : ''));
+    $('chatInput').placeholder = 'Type a note, e.g. Left the company';
+    setQuick(NOTE_QUICK.concat(['Cancel']), onUserText);
+  }
+  function onUserText(text) {
+    text = String(text || '').trim(); if (!text) return;
+    meText(text); setQuick([]);
+    if (noteTarget) {
+      var c = contacts.filter(function (x) { return x.id === noteTarget; })[0];
+      noteTarget = null; $('chatInput').placeholder = SEARCH_PH;
+      if (text === 'Cancel' || !c) { botText('OK, no note added.'); return; }
+      setNote(c, text, ME); renderLib(); flash(c.id, true);
+      botText('Note added: ' + c.name + ' [' + text + ']\nCoworkers will see it next to the name when they search. To change it, tap "📝 Note" on the card again.');
+      return;
+    }
+    /* Any other text is treated as a search */
+    var hit = contacts.filter(function (c) { return matches(c, text); });
+    if (!hit.length) { botText('Nothing found for "' + text + '". Try a shorter word, like part of the company name.'); return; }
+    botText('Found ' + hit.length + ':\n' + hit.slice(0, 5).map(function (c, i) {
+      return (i + 1) + '. ' + c.name + (c.notes && c.notes.length ? ' [' + c.notes[0].text + ']' : '') + ' · ' + c.company + '\n   ' + (c.mobile || c.phone);
+    }).join('\n'));
+  }
+  $('sendForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('chatInput').value; $('chatInput').value = ''; onUserText(v); });
+
+  function startChat() {
+    chat.textContent = ''; setQuick([]); noteTarget = null;
+    botText('Welcome to Card Helper 👋\n\nSnap a business card and I will read it and save it to the database the whole company shares. I will also tell you if a coworker has already met this person.\n\nTap "Snap this" under any card below to try it.');
+  }
+  DESK.forEach(function (card, i) {
+    var b = el('button', 'pick'); b.type = 'button'; b.setAttribute('aria-label', 'Snap the card of ' + card.name);
+    b.appendChild(cardEl(card, false)); b.appendChild(el('span', 'go', '📷 Snap this'));
+    b.onclick = function () { shoot(i); };
+    $('tray').appendChild(b);
+  });
+  $('resetBtn').onclick = function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    contacts = clone(SEED); newIds = {}; openId = ''; noteFormId = ''; $('q').value = '';
+    renderLib(); startChat();
+  };
+
+  renderLib(); startChat();
+})();
+</script>
+
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,"Segoe UI",sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:280px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:210px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>Demo: all data is made up, and nothing connects to outside services.</span>
+<a href="../">Back to home</a>
+<button type="button" aria-label="Close demo notice" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+</body>
+</html>

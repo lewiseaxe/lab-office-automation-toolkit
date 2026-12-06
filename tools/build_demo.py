@@ -8,11 +8,17 @@
 - 問題知識庫預先放幾筆虛構紀錄
 - 右下角有「示範版」標籤
 
+英文版（docs/en/）：同一份示範版，再用 tools/i18n/*.en.json 對照表在 build 時換成英文
+（見 tools/i18n_en.py）。排班邏輯完全不動，只換顯示文字；localStorage 用 demo_en_ 開頭，不和中文版互相干擾。
+
 用法：python tools/build_demo.py
 """
 import json
 import pathlib
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import i18n_en  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -32,6 +38,34 @@ BADGE = """
 """
 
 
+BADGE_EN = """
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:280px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:200px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>Demo: all data is made up, and nothing connects to outside services.</span>
+<a href="../">Back to home</a>
+<button type="button" aria-label="Close demo notice" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+"""
+
+LANG_CSS = ("<style>.lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;"
+            "border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"
+            "\"Segoe UI\",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}"
+            "@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}</style>\n")
+
+
+def to_en_link(slug, pos=""):
+    return LANG_CSS + pos + f'<a class="lang-switch" href="../en/{slug}/" hreflang="en" lang="en">English</a>\n'
+
+
+def to_zh_link(slug, pos=""):
+    return LANG_CSS + pos + f'<a class="lang-switch" href="../../{slug}/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a>\n'
+
+
 def replace_once(text, old, new, label):
     n = text.count(old)
     if n != 1:
@@ -39,7 +73,7 @@ def replace_once(text, old, new, label):
     return text.replace(old, new)
 
 
-def build_scheduler():
+def build_scheduler(badge=BADGE, switch=""):
     src = (ROOT / "01-lab-scheduler" / "index.html").read_text(encoding="utf-8")
     t = src
     t = replace_once(t,
@@ -83,7 +117,7 @@ def build_scheduler():
         "  alert('示範版不會寫入雲端。真實版按這裡，會把排好的班寫進 Google 試算表，並自動產生月曆。'); return;",
         "排班 確認寫入")
     t = replace_once(t, "<title>", "<title>示範版｜", "排班 標題")
-    t = replace_once(t, "</body>", BADGE + "</body>", "排班 標籤")
+    t = replace_once(t, "</body>", badge + switch + "</body>", "排班 標籤")
     return t
 
 
@@ -119,7 +153,7 @@ SAMPLE_QA = [
 ]
 
 
-def build_qa():
+def build_qa(badge=BADGE, switch=""):
     src = (ROOT / "02-lab-qa-knowledge-base" / "index.html").read_text(encoding="utf-8")
     t = src
     t = replace_once(t,
@@ -161,7 +195,7 @@ def build_qa():
         "const idx={search:0,dash:1,records:2,guide:3}[name];",
         "知識庫 分頁順序")
     t = replace_once(t, "<title>", "<title>示範版｜", "知識庫 標題")
-    t = replace_once(t, "</body>", BADGE + "</body>", "知識庫 標籤")
+    t = replace_once(t, "</body>", badge + switch + "</body>", "知識庫 標籤")
     # 示範版沒有 AI：不發外部請求，直接列出最相近的紀錄，字也照實說
     t = replace_once(t, "  try{\n    const resp=await fetch('https://api.anthropic.com/v1/messages',",
         "  try{ throw new Error('demo');  // 示範版：不連外部 AI\n    const resp=await fetch('',", "知識庫 不連AI")
@@ -186,12 +220,61 @@ def build_qa():
     return t
 
 
+I18N = ROOT / "tools" / "i18n"
+
+# 英文版：先換掉語言設定與 localStorage 鍵（demo_en_ 開頭），再套對照表
+EN_OVERRIDES = {
+    "scheduler": [
+        ('<html lang="zh-TW">', '<html lang="en">'),
+        ("const SK = 'lab_sched_v1';", "const SK = 'demo_en_lab_sched_v1';"),
+        ("const GAS_KEY = 'lab_sched_gas_url';", "const GAS_KEY = 'demo_en_lab_sched_gas_url';"),
+        ("localStorage.getItem('lab_onboard_dismissed')", "localStorage.getItem('demo_en_lab_onboard_dismissed')"),
+        ("localStorage.setItem('lab_onboard_dismissed', '1')", "localStorage.setItem('demo_en_lab_onboard_dismissed', '1')"),
+        # 英文星期縮寫要用斜線隔開（中文「一三五」可以連寫，英文不行）
+        ("recurMap[r.expId] = r.weekdays.map(d => DOW[d]).join('');",
+         "recurMap[r.expId] = r.weekdays.map(d => DOW[d]).join('/');"),
+    ],
+    "qa-knowledge-base": [
+        ('<html lang="zh-TW">', '<html lang="en">'),
+        ("const SK='lab_kb_demo_v1', GAS_KEY='lab_kb_demo_gas';", "const SK='demo_en_lab_kb_v1', GAS_KEY='demo_en_lab_kb_gas';"),
+        ("const NB_KEY = 'lab_kb_notebooklm_url';", "const NB_KEY = 'demo_en_lab_kb_nb_url';"),
+        # 英文版：0 天顯示 Today；CSV 欄位比對兩邊都轉小寫（英文有大小寫，中文沒有）
+        ("`${days||'今'}天前`", "(days ? `${days}d ago` : 'Today')"),
+        ("const hdrs=pr(lines[0]).map(h=>h.toLowerCase().trim());",
+         "const hdrs=pr(lines[0]).map(h=>{const v=h.toLowerCase().trim();const o=new String(v);"
+         "o.includes=x=>v.includes(String(x).toLowerCase());return o;});"),
+        # 英文標籤比較長：手機上頂列改成兩行（標題一行、分頁一行），不超出螢幕
+        ("@media(max-width:600px){.fr{grid-template-columns:1fr}",
+         "@media(max-width:600px){.topbar{height:auto;flex-wrap:wrap;padding:8px 10px;gap:4px}"
+         ".topbar .brand{width:100%;font-size:14px;padding-right:90px}.tabs{width:100%;justify-content:space-between;gap:2px}"
+         ".tab{font-size:12px;padding:6px 4px;flex:1 1 0;min-width:0;line-height:1.3}.fr{grid-template-columns:1fr}"),
+    ],
+}
+
+
+# 語言切換鈕的位置：知識庫右上角已有分頁按鈕，改放在下面那條狀態列的右邊
+LANG_POS = {"qa-knowledge-base": "<style>@media (min-width:761px){.lang-switch{top:58px}}</style>\n",
+            "scheduler": "<style>.lang-switch{top:60px}</style>\n"}
+
+
+def build_en(slug, builder, table_name):
+    zh = builder(BADGE_EN, to_zh_link(slug, LANG_POS.get(slug, "")))
+    table = i18n_en.load_table(I18N / f"{table_name}.en.json")
+    return i18n_en.apply(zh, table, EN_OVERRIDES[slug], label=f"EN {slug}")
+
+
+def write(rel, html):
+    out = DOCS / rel / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    print("已產生", out.relative_to(ROOT))
+
+
 def main():
-    for sub, html in (("scheduler", build_scheduler()), ("qa-knowledge-base", build_qa())):
-        out = DOCS / sub / "index.html"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(html, encoding="utf-8")
-        print("已產生", out.relative_to(ROOT))
+    write("scheduler", build_scheduler(BADGE, to_en_link("scheduler", LANG_POS["scheduler"])))
+    write("qa-knowledge-base", build_qa(BADGE, to_en_link("qa-knowledge-base", LANG_POS["qa-knowledge-base"])))
+    write("en/scheduler", build_en("scheduler", build_scheduler, "scheduler"))
+    write("en/qa-knowledge-base", build_en("qa-knowledge-base", build_qa, "qa"))
 
 
 if __name__ == "__main__":
