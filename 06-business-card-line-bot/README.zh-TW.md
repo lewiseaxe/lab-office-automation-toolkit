@@ -26,6 +26,8 @@
 
 | 檔案 | 說明 |
 |---|---|
+| `apps-script/Code.gs` | 辨識主程式：名片圖片 → Gemini 辨識成欄位、比對「是否見過這個人」、存進 Contacts 分頁、搜尋、產生聯絡人卡片（.vcf） |
+| `apps-script/appsscript.json` | Apps Script 專案設定（時區、網頁應用程式權限、需要的授權範圍） |
 | `apps-script/LINE.gs` | LINE webhook 入口（`doPost`）、指令處理、Flex 卡片 |
 | `apps-script/Notes.gs` | 聯絡人備註功能（存在「ContactNotes」分頁） |
 | `apps-script/Index.html` | 電腦版網頁 |
@@ -33,17 +35,24 @@
 | `assets/richmenu_2500x1686.jpg` | 圖文選單圖片 |
 | `tools/make_richmenu_image.py` | 產生選單圖的小腳本（Pillow） |
 
-> ⚠️ **核心辨識程式 `Code.gs` 沒有收錄**（名片圖片 → AI 辨識成欄位、寫入 Contacts 分頁、`ss_()`、`prop_()` 等共用函式）。
-> 這裡的檔案會呼叫那些函式，所以單獨貼上不能直接跑；要自己補上辨識那一段。
+> 六個 `.gs`／`.html` 檔要放在**同一個** Apps Script 專案裡才能跑（`LINE.gs` 會呼叫 `Code.gs` 裡的 `ss_()`、`prop_()` 等共用函式）。
+> 要看到 `appsscript.json`，先在 Apps Script 的「專案設定」勾選「在編輯器中顯示『appsscript.json』資訊清單檔案」。
 
 ## 需要的指令碼屬性
 
 | 名稱 | 說明 |
 |---|---|
+| `GEMINI_API_KEY` | （必填）Gemini API 金鑰，申請步驟見 [03 的說明](../03-knowledge-hub/README.zh-TW.md) |
 | `LINE_CHANNEL_TOKEN` | LINE Messaging API 的 Channel access token（長期） |
 | `LINE_WEBHOOK_KEY` | 自訂亂數字串；Webhook 網址寫成 `.../exec?key=這串字串` |
-| `ACCESS_CODE` | 同事第一次使用要輸入的通行碼 |
+| `ACCESS_CODE` | （一定要設）同事第一次使用要輸入的通行碼；沒設的話，任何拿到網址的人都能讀寫整個名片資料庫 |
 | `RICHMENU_IMAGE_ID` | （用程式建選單才需要）雲端硬碟上選單圖的檔案 ID |
+| `DAILY_LIMIT` | （選填，預設 200）每天最多辨識幾張，保護免費額度 |
+| `GEMINI_MODEL` | （選填）要用的 Gemini 模型；沒填就用程式裡的預設 |
+| `SHEET_ID` | （選填）指令碼不是從試算表裡開的才需要，填試算表 ID |
+| `TAGS` | （選填）預設的標籤清單，用頓號或逗號分開 |
+
+`VCF_SECRET` 不用自己填，第一次產生聯絡人卡片時程式會自動建立。
 
 金鑰與通行碼只放在指令碼屬性，不要寫進程式碼，也不要放進教學影片或截圖。
 

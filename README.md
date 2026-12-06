@@ -81,7 +81,7 @@ How to read the placeholder labels (they appear in Chinese in the code, sample d
 
 Three more things to know:
 - The order of the experiment workflow and the structure of the folder categories were kept, because the tools' logic is built on them. The names are all placeholders, so you cannot tell which tests or products they originally were.
-- The core recognition code of the 06 business card bot (`Code.gs`: card image → text fields → written to the database) is not included here. Only the LINE entry point, the notes feature, the web version and the rich menu are included.
+- The 06 business card bot's recognition code (`Code.gs`: card image → text fields → written to the database) is included. The company names and event names in its comments and AI prompt examples were replaced with placeholders.
 - The keywords and AI prompts in 03 Knowledge Hub and 05 Drive Shortcut Manager are templates. Wherever they are marked 「換成你自己的」 ("replace with your own"), change them to your own products and domain before use.
 
 Before publishing, the repo was scanned once with [`tools/scan_secrets.py`](tools/scan_secrets.py). You can run it again yourself after changing the code:
