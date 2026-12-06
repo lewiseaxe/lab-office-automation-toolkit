@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab &amp; Office Automation Toolkit | Demo site</title>
-<meta name="description" content="Lab and office automation tools built with Google Apps Script, Google Sheets, single HTML files and AI: 4 main tools and 2 AI workflow examples, each with a short intro video and a demo you can try in your browser.">
+<meta name="description" content="Lab and office automation tools built with Google Apps Script, Google Sheets, single HTML files and AI: 5 tools already used daily at a genetic-testing lab, plus 1 (staff scheduling) currently in pilot, each with a short intro video and a demo you can try in your browser.">
 <style>
   /* Three main colors: deep blue (accents, buttons), ink (text), paper (background); light tints come from the blue */
   :root {
@@ -51,26 +51,13 @@
   <p class="lead">Small work tools I built as a project manager at a genetic testing lab, using Google Apps Script, Google Sheets, single HTML files and AI. No servers to run and no software to buy: the computer takes over the daily tasks that are repetitive and easy to get wrong. Each tool has a short intro video of about a minute.</p>
 
   <ul class="stats">
-    <li><b>2–3 hours of manual scheduling a month</b>replaced by one-click auto-scheduling plus drag-and-drop fine-tuning</li>
-    <li><b>4 main tools + 2 AI workflows</b>scheduler, troubleshooting knowledge base, literature digest, business card bot; morning briefing, Drive organizer</li>
+    <li><b>5 tools in daily use + 1 in pilot</b>troubleshooting knowledge base, literature digest, business card bot, morning briefing, Drive organizer; scheduler currently piloting at the lab</li>
+    <li><b>2–3 hours of manual scheduling a month</b>pilot target: one-click auto-scheduling plus drag-and-drop fine-tuning</li>
     <li><b>$0 for servers</b>data lives in Google Sheets, pages are hosted on free static hosting</li>
   </ul>
 
   <h2>Main tools</h2>
-  <p class="section-lead">Built around how the lab and the sales team actually work. You can try every one of them in your browser.</p>
-
-  <article class="tool" id="scheduler">
-    <video controls preload="none" playsinline poster="../videos/en/scheduler.jpg" src="../videos/en/scheduler.mp4" aria-label="Lab Scheduler intro video"></video>
-    <div class="body">
-      <h3>📅 Lab Scheduler</h3>
-      <p class="tag">Single HTML file + Apps Script + Google Sheets</p>
-      <p>Plans a whole month of shifts while respecting staff levels, leave, the order of experiment steps and shared instrument capacity. Then you fine-tune by drag and drop.</p>
-      <div class="actions">
-        <a class="btn primary" href="scheduler/">Try the scheduler</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/01-lab-scheduler">Setup guide and code</a>
-      </div>
-    </div>
-  </article>
+  <p class="section-lead">Built around how the lab and the sales team actually work, and used daily. You can try every one of them in your browser.</p>
 
   <article class="tool" id="qa-knowledge-base">
     <video controls preload="none" playsinline poster="../videos/en/qa-knowledge-base.jpg" src="../videos/en/qa-knowledge-base.mp4" aria-label="Lab Troubleshooting Knowledge Base intro video"></video>
@@ -107,6 +94,22 @@
       <div class="actions">
         <a class="btn primary" href="business-card-bot/">Try the card bot</a>
         <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/06-business-card-line-bot">Setup guide and code</a>
+      </div>
+    </div>
+  </article>
+
+  <h2>Currently piloting</h2>
+  <p class="section-lead">Built, demoed, and being tried out at the lab — not yet the team's daily default.</p>
+
+  <article class="tool" id="scheduler">
+    <video controls preload="none" playsinline poster="../videos/en/scheduler.jpg" src="../videos/en/scheduler.mp4" aria-label="Lab Scheduler intro video"></video>
+    <div class="body">
+      <h3>📅 Lab Scheduler</h3>
+      <p class="tag">Single HTML file + Apps Script + Google Sheets</p>
+      <p>Plans a whole month of shifts while respecting staff levels, leave, the order of experiment steps and shared instrument capacity. Then you fine-tune by drag and drop.</p>
+      <div class="actions">
+        <a class="btn primary" href="scheduler/">Try the scheduler</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/01-lab-scheduler">Setup guide and code</a>
       </div>
     </div>
   </article>

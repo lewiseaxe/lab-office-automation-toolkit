@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>實驗室與業務自動化工具箱｜示範網站</title>
-<meta name="description" content="用 Google Apps Script、Google 試算表、單一 HTML 和 AI 做的實驗室與業務自動化工具：4 套主打工具、2 個 AI 工作流範例，每個都有一分鐘左右的介紹影片，也都可以直接在瀏覽器試玩。">
+<meta name="description" content="用 Google Apps Script、Google 試算表、單一 HTML 和 AI 做的實驗室與業務自動化工具：5 套已經在基因檢測實驗室日常使用，加上 1 套（自動排班表）目前還在試行階段，每個都有一分鐘左右的介紹影片，也都可以直接在瀏覽器試玩。">
 <style>
   /* 三個主色：深藍（重點、按鈕）、墨灰（文字）、米白（底色）；淺色一律由深藍調淡 */
   :root {
@@ -51,26 +51,13 @@
   <p class="lead">我在基因檢測實驗室擔任 PM 時，用 Google Apps Script、Google 試算表、單一 HTML 檔和 AI 做的工作小工具。不用架伺服器、不用買軟體，把每天重複又容易出錯的事交給電腦。每個工具都有一分鐘左右的介紹影片。</p>
 
   <ul class="stats">
-    <li><b>每月 2–3 小時的手工排班</b>改成按一下自動排、再拖拉微調</li>
-    <li><b>4 套主打＋2 個 AI 工作流</b>自動排班表、問題筆記本、新聞與研究文章 AI 摘要、名片小幫手；晨間整理、雲端資料夾整理</li>
+    <li><b>5 套日常使用＋1 套試行中</b>問題筆記本、新聞與研究文章 AI 摘要、名片小幫手、晨間整理、雲端資料夾整理；自動排班表目前在實驗室試行</li>
+    <li><b>每月 2–3 小時的手工排班</b>試行目標：按一下自動排、再拖拉微調</li>
     <li><b>0 元伺服器</b>資料放 Google 試算表，網頁放免費靜態空間</li>
   </ul>
 
   <h2>主打工具</h2>
-  <p class="section-lead">照實驗室與業務的實際流程量身打造。每一個都可以直接在瀏覽器試玩。</p>
-
-  <article class="tool" id="scheduler">
-    <video controls preload="none" playsinline poster="videos/scheduler.jpg" src="videos/scheduler.mp4" aria-label="自動排班表介紹影片"></video>
-    <div class="body">
-      <h3>📅 自動排班表</h3>
-      <p class="tag">單檔 HTML ＋ Apps Script ＋ 試算表</p>
-      <p>同時顧到人員等級、休假、實驗前後順序、共用儀器容量，自動排出整個月的班，再用拖拉微調。</p>
-      <div class="actions">
-        <a class="btn primary" href="scheduler/">試玩自動排班表</a>
-        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/01-lab-scheduler/README.zh-TW.md">看安裝說明與程式碼</a>
-      </div>
-    </div>
-  </article>
+  <p class="section-lead">照實驗室與業務的實際流程量身打造、團隊每天在用。每一個都可以直接在瀏覽器試玩。</p>
 
   <article class="tool" id="qa-knowledge-base">
     <video controls preload="none" playsinline poster="videos/qa-knowledge-base.jpg" src="videos/qa-knowledge-base.mp4" aria-label="問題筆記本介紹影片"></video>
@@ -107,6 +94,22 @@
       <div class="actions">
         <a class="btn primary" href="business-card-bot/">試玩名片小幫手</a>
         <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/06-business-card-line-bot/README.zh-TW.md">看安裝說明與程式碼</a>
+      </div>
+    </div>
+  </article>
+
+  <h2>試行中</h2>
+  <p class="section-lead">已經做好、有示範版，目前在實驗室試用中，還不是團隊每天的預設工具。</p>
+
+  <article class="tool" id="scheduler">
+    <video controls preload="none" playsinline poster="videos/scheduler.jpg" src="videos/scheduler.mp4" aria-label="自動排班表介紹影片"></video>
+    <div class="body">
+      <h3>📅 自動排班表</h3>
+      <p class="tag">單檔 HTML ＋ Apps Script ＋ 試算表</p>
+      <p>同時顧到人員等級、休假、實驗前後順序、共用儀器容量，自動排出整個月的班，再用拖拉微調。</p>
+      <div class="actions">
+        <a class="btn primary" href="scheduler/">試玩自動排班表</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/blob/main/01-lab-scheduler/README.zh-TW.md">看安裝說明與程式碼</a>
       </div>
     </div>
   </article>
