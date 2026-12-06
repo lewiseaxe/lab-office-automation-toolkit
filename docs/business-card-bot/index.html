@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>示範版｜名片小幫手（LINE 名片辨識）</title>
-<meta name="description" content="名片小幫手（LINE 名片辨識）的試玩版：點一張名片假裝拍照，看機器人怎麼辨識、存進共用名片庫、加備註。資料全部虛構。">
+<meta name="description" content="名片小幫手（LINE 名片辨識）的試玩版：點一張名片假裝拍照，看機器人怎麼辨識、存進共用名片庫；再搜尋找人、打電話、導航、加標籤、寫備註、修改資料。資料全部虛構。">
 <style>
   /* 三個主色：深藍、墨灰、米白；淡色由深藍調淡。聊天畫面另用一個綠色當「我說的話」 */
   :root {
@@ -15,6 +15,8 @@
     --ink-soft: #4d5a66;
     --line: #c9d9ea;
     --green: #a5e3a0;
+    --kw: 42px;   /* 聊天卡片欄位名稱寬度 */
+    --dw: 64px;   /* 名片庫欄位名稱寬度 */
   }
   * { box-sizing: border-box; }
   body {
@@ -29,6 +31,7 @@
   h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
   .lead { font-size: 16px; color: var(--ink-soft); margin: 0 0 24px; max-width: 760px; }
   .cols { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+  .cols > section { min-width: 0; }
   .col-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
   .col-title span { display: inline-block; background: var(--blue); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 24px; text-align: center; font-size: 13px; margin-right: 6px; }
 
@@ -50,27 +53,46 @@
   .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
   @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 
-  /* 辨識結果卡片 */
-  .flex { background: #fff; border-radius: 14px; width: 272px; max-width: 88%; overflow: hidden; font-size: 13px; }
+  /* 聊天裡的卡片（辨識結果、搜尋結果、修改表單） */
+  .flex { background: #fff; border-radius: 14px; width: 272px; max-width: 88%; overflow: hidden; font-size: 13px; flex: 0 0 auto; }
   .flex .fbody { padding: 12px 14px 8px; }
   .flex .fnote { font-size: 11px; color: var(--ink-soft); }
-  .flex .fname { font-weight: 700; font-size: 17px; margin: 2px 0 8px; }
+  .flex .fname { font-weight: 700; font-size: 17px; margin: 2px 0 8px; line-height: 1.4; }
+  .flex .fname .ntag { font-size: 13px; }
   .frow { display: flex; gap: 8px; line-height: 1.5; margin-bottom: 3px; }
-  .frow .k { flex: 0 0 42px; color: var(--ink-soft); }
-  .frow .v { flex: 1; min-width: 0; word-break: break-all; }
+  .frow .k { flex: 0 0 var(--kw); color: var(--ink-soft); }
+  .frow .v { flex: 1; min-width: 0; word-break: break-word; }
   .frow input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 13px; background: var(--paper); }
   .fwarn { background: var(--blue-tint); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 12px; line-height: 1.5; }
   .fwarn b { display: block; }
   .fhint { font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height: 1.5; }
   .ffoot { padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
   .ffoot .r { display: flex; gap: 6px; }
-  .fbtn { flex: 1; border: 0; border-radius: 8px; padding: 7px 6px; font-size: 13px; font-weight: 600; background: var(--blue-tint); color: var(--ink); }
+  .ffoot.fgrid { display: grid; grid-template-columns: 1fr 1fr; }
+  .fbtn { flex: 1; border: 0; border-radius: 8px; padding: 7px 6px; font-size: 13px; font-weight: 600; background: var(--blue-tint); color: var(--ink); line-height: 1.35; }
+  .fgrid .fbtn { padding: 7px 4px; font-size: 12.5px; }
   .fbtn.primary { background: var(--blue); color: #fff; }
   .fbtn:disabled { opacity: .45; cursor: default; }
+  .cco { font-weight: 700; line-height: 1.45; }
+  .csub { color: var(--ink-soft); line-height: 1.45; margin-bottom: 6px; }
+  .crows { margin: 6px 0 4px; }
+  .cmeta { border-top: 1px solid var(--blue-tint); margin-top: 8px; padding-top: 6px; font-size: 11px; color: var(--ink-soft); }
+  .ctags { font-size: 11px; color: var(--blue); font-weight: 600; }
+  .cnote { font-size: 11px; color: var(--ink); background: var(--blue-tint); border-radius: 6px; padding: 3px 8px; margin-top: 4px; }
+  .carousel { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+  .carousel .flex { width: 236px; max-width: none; scroll-snap-align: start; }
+  .egrid { display: grid; grid-template-columns: var(--dw) 1fr; gap: 6px 10px; align-items: center; margin: 6px 0 8px; }
+  .egrid label { color: var(--ink-soft); font-size: 13px; }
+  .egrid input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; background: var(--paper); }
+  .flex .egrid { grid-template-columns: var(--kw) 1fr; gap: 4px 8px; }
+  .flex .egrid label { font-size: 12px; }
+  .flex .egrid input { border-radius: 6px; padding: 2px 6px; font-size: 13px; }
+  .emsg { color: var(--blue); font-size: 12px; font-weight: 600; }
 
-  .quick { display: flex; gap: 6px; padding: 8px 10px 0; flex-wrap: wrap; background: #fff; }
+  .quick { display: flex; gap: 6px; padding: 8px 10px 2px; flex-wrap: nowrap; overflow-x: auto; background: #fff; }
   .quick:empty { display: none; }
-  .quick button { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+  .quick button { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 999px; padding: 3px 12px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
+  .quick.menu button { border-color: var(--line); color: var(--ink); background: var(--paper); }
   .inputbar { display: flex; gap: 6px; padding: 8px 10px; background: #fff; }
   .inputbar input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; background: var(--paper); }
   .inputbar button { border: 0; background: var(--blue); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
@@ -93,11 +115,12 @@
   .bcard.s3 .t { left: 8%; }
   .bcard .n { font-weight: 700; font-size: 11px; display: block; white-space: nowrap; }
   .bcard .c { font-size: 8.5px; color: var(--ink-soft); display: block; white-space: nowrap; }
-  .bcard .more { display: none; }
+  .bcard .ti, .bcard .more { display: none; }
   .bcard.big { width: 200px; }
   .bcard.big .n { font-size: 16px; }
   .bcard.big .c { font-size: 10.5px; }
-  .bcard.big .more { display: block; font-size: 9px; color: var(--ink-soft); margin-top: 6px; line-height: 1.45; white-space: nowrap; }
+  .bcard.big .ti { display: block; font-size: 10px; color: var(--ink-soft); white-space: nowrap; }
+  .bcard.big .more { display: block; font-size: 9px; color: var(--ink-soft); margin-top: 6px; line-height: 1.45; white-space: pre; }
 
   /* ---------- 名片庫 ---------- */
   .lib { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; padding: 18px 20px 20px; }
@@ -107,7 +130,7 @@
   .reset { border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 13px; padding: 4px 10px; color: var(--ink-soft); }
   .srow { display: flex; gap: 8px; }
   .srow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--paper); }
-  .srow input:focus, .inputbar input:focus, .nform input:focus { outline: 2px solid var(--blue); outline-offset: 0; }
+  .srow input:focus, .inputbar input:focus, .nform input:focus, .flex input:focus { outline: 2px solid var(--blue); outline-offset: 0; }
   .btn { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
   .btn.primary { background: var(--blue); color: #fff; }
   .tip { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
@@ -120,20 +143,41 @@
   .ntag { color: var(--blue); font-weight: 700; font-size: 14px; margin-left: 4px; }
   .newtag { background: var(--blue); color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; font-weight: 600; }
   .item-head .sub { display: block; font-size: 13px; color: var(--ink-soft); }
+  .item-head .tags { display: block; }
+  .tagpill { display: inline-block; background: var(--blue-tint); color: var(--blue); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; margin: 3px 4px 0 0; line-height: 1.7; }
   .item-head .arrow { color: var(--blue); font-size: 13px; flex: 0 0 auto; }
   .detail { padding: 2px 14px 14px; font-size: 14px; }
-  .detail dl { margin: 0; display: grid; grid-template-columns: 64px 1fr; gap: 2px 10px; }
+  .detail dl { margin: 0; display: grid; grid-template-columns: var(--dw) 1fr; gap: 2px 10px; }
   .detail dt { color: var(--ink-soft); }
-  .detail dd { margin: 0; word-break: break-all; }
+  .detail dd { margin: 0; word-break: break-word; }
   .nlist { background: var(--blue-tint); border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .nform { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
   .nform .lb { font-size: 13px; color: var(--ink-soft); }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
   .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 2px 12px; font-size: 13px; }
+  .chip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .flex .chips { gap: 5px; margin: 4px 0 6px; }
+  .flex .chip { font-size: 12px; padding: 1px 9px; }
   .nform input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: var(--paper); }
   .empty { color: var(--ink-soft); font-size: 14px; padding: 16px 0; }
   .foot { font-size: 13px; color: var(--ink-soft); margin-top: 28px; }
+
+  /* 小提示（例如通訊錄檔已下載） */
+  .toast { position: fixed; left: 50%; bottom: 72px; transform: translateX(-50%); z-index: 100002; width: max-content; max-width: min(440px, calc(100% - 24px));
+    background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.55; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s linear .2s; }
+  .toast.show { opacity: 1; visibility: visible; transition: opacity .2s, visibility 0s; }
+  a.btn, a.fbtn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+
+  /* 打電話前的確認框（頁面內，手機好按） */
+  .modal { position: fixed; inset: 0; z-index: 100003; background: rgba(34, 48, 60, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal[hidden] { display: none; }
+  .mbox { background: #fff; border-radius: 14px; max-width: 360px; width: 100%; padding: 18px 18px 16px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+  .mbox h3 { margin: 0 0 6px; font-size: 17px; line-height: 1.4; }
+  .mbox p { margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+  .mbox .mrow { display: flex; gap: 8px; }
+  .mbox .mrow .btn { flex: 1; min-height: 44px; }
 
   @media (max-width: 860px) {
     .cols { grid-template-columns: 1fr; }
@@ -144,6 +188,9 @@
     h1 { font-size: 23px; }
     .lib { padding: 14px; }
     .chat { height: 400px; }
+    .detail { padding: 2px 10px 12px; }
+    .acts .btn { padding: 5px 10px; font-size: 13px; }
+    .toast { bottom: 112px; font-size: 13px; }
   }
   .lang-switch{position:fixed;top:12px;right:14px;z-index:100001;background:#fff;color:#185fa5;border:1px solid #185fa5;border-radius:999px;padding:3px 12px;font:600 13px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none}.lang-switch:hover{background:#e6eef6}@media (max-width:760px){.lang-switch{position:absolute;top:8px;right:8px}}
 </style>
@@ -153,17 +200,17 @@
 <main>
   <a class="back" href="../">← 回示範網站首頁</a>
   <h1>💬 名片小幫手（LINE 名片辨識）</h1>
-  <p class="lead">在 LINE 拍名片，機器人就把上面的字讀出來，存進全公司共用的名片庫，同事離職也不會斷了聯絡人。先在手機畫面下方點一張名片的「拍這張」，再按「存」，看名片庫多出一筆。</p>
+  <p class="lead">在 LINE 拍名片，機器人就讀出上面的字、存進全公司共用的名片庫；之後打名字、公司或標籤就能找到人，直接打電話、寄信、導航、存通訊錄（這幾個會真的打開對應的 App），還能加標籤、寫備註、修改資料。先點一張名片的「拍這張」再按「存」，接著在聊天室輸入「範例科技」搜尋，按卡片上的「📞 打電話」「📍 導航」「✏️ 修改資料」試試看。</p>
 
   <div class="cols">
     <section class="phone-col" aria-label="手機上的聊天畫面">
-      <p class="col-title"><span>1</span>手機：在聊天室拍名片</p>
+      <p class="col-title"><span>1</span>手機：在聊天室拍名片、找人</p>
       <div class="phone">
         <div class="chat-head"><div class="avatar">📇</div><div>名片小幫手<small>公司的名片機器人（示範）</small></div></div>
         <div class="chat" id="chat" aria-live="polite"></div>
         <div class="quick" id="quick"></div>
         <form class="inputbar" id="sendForm" autocomplete="off">
-          <input type="text" id="chatInput" maxlength="60" placeholder="輸入姓名或公司找人" aria-label="輸入訊息">
+          <input type="text" id="chatInput" maxlength="60" placeholder="輸入姓名、公司或標籤找人" aria-label="輸入訊息">
           <button type="submit">送出</button>
         </form>
         <div class="tray">
@@ -182,66 +229,188 @@
         </div>
         <p class="tagline">交接不斷線：讓公司每個人拿到的聯繫方式都能延續</p>
         <div class="srow">
-          <input type="text" id="q" placeholder="輸入姓名、公司、Email、電話" aria-label="搜尋名片">
+          <input type="text" id="q" placeholder="輸入姓名、公司、Email、電話、標籤" aria-label="搜尋名片">
           <button type="button" class="btn primary" id="searchBtn">搜尋</button>
         </div>
-        <p class="tip">小技巧：點一筆名片可以看完整資料；發現對方已離職，按「📝 備註」寫一句，所有同事都看得到。</p>
+        <p class="tip">小技巧：點一筆名片看完整資料，可以打電話、導航、寄信、修改資料；發現對方已離職，按「📝 備註」寫一句，所有同事都看得到。</p>
         <div class="count" id="count"></div>
         <div id="results"></div>
       </div>
     </section>
   </div>
 
-  <p class="foot">這一頁是示範：沒有真的連到 LINE，也沒有真的做影像辨識，名片上的人和公司都是編的。真正的版本要有 LINE 官方帳號才能運作。</p>
+  <p class="foot">這一頁是示範：打電話、寄信、導航、存通訊錄是真的，會打開手機的撥號、郵件、Google 地圖和通訊錄；名片辨識和 LINE 聊天是模擬的；人名、公司、電話、Email 都是虛構的，地址借用公開地標。真正的版本要有 LINE 官方帳號才能運作。</p>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="callDlg" hidden>
+  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="callTitle" aria-describedby="callText">
+    <h3 id="callTitle"></h3>
+    <p id="callText"></p>
+    <div class="mrow"><button type="button" class="btn" id="callNo"></button><button type="button" class="btn primary" id="callYes"></button></div>
+  </div>
+</div>
 
 <script>
 (function () {
   'use strict';
-  var KEY = 'demo_cardbot_contacts_v1';
-  var ME = '你';
-  var NOTE_QUICK = ['已離職', '已退休', '換公司了', '電話已失效'];
-  var FIELDS = [['company', '公司'], ['department', '部門'], ['title', '職稱'], ['email', 'Email'], ['phone', '電話'], ['mobile', '手機'], ['address', '地址']];
+  /* LANG-START：這一段放文字與虛構資料，英文版只換這一段 */
+  var L = {
+    KEY: 'demo_cardbot_contacts_v2',
+    ME: '你',
+    CANCEL: '取消',
+    SEP: '｜', LIST_SEP: '、', NOTE_L: '〔', NOTE_R: '〕',
+    NOTE_QUICK: ['已離職', '已退休', '換公司了', '電話已失效'],
+    /* 跟正式版 Code.gs 的 DEFAULT_TAGS 一致 */
+    TAGS: ['客戶', '合作夥伴', '投資人', '經銷／通路', '學研／政府', '供應商', '媒體'],
+    NAME_LABEL: '姓名',
+    FIELDS: [['company', '公司'], ['department', '部門'], ['title', '職稱'], ['email', 'Email'], ['phone', '電話'], ['mobile', '手機'], ['address', '地址']],
+    /* 常駐快捷按鈕：[按鈕上的字, 送出的文字] */
+    MENU: [['🕘 最近存的', '最近'], ['🔍 怎麼找人', '怎麼找人'], ['🙋 我存的', '我存的'], ['🏷 標籤', '標籤'], ['❓ 說明', '說明']],
+    cmd: {
+      help: /^(說明|help|\?|？)$/i,
+      tips: /^怎麼找人$/,
+      recent: /^最近\s*(\d{1,2})?$/,
+      mine: /^我存的$/,
+      byWho: /^(.+?)\s*(?:存的|上傳的)$/,
+      tags: /^標籤$/
+    },
+    /* 通訊錄的 N 欄位：[姓, 名] */
+    splitName: function (n) { n = String(n || '').trim(); return /^[\u4e00-\u9fff]{2,4}$/.test(n) ? [n.charAt(0), n.slice(1)] : [n, '']; },
 
-  /* 桌上的三張名片（全部虛構） */
-  var DESK = [
-    { style: 's1', name: '王小明', company: '範例科技', department: '業務部', title: '業務副理',
-      email: 'xiaoming.wang@example.com', phone: '02-1234-5678 分機 101', mobile: '0900-000-001', address: '台北市範例路 1 號 5 樓' },
-    { style: 's2', name: '陳美華', company: '範例醫學中心', department: '行政組', title: '組長',
-      email: 'meihua.chen@example.com', phone: '02-1234-5678 分機 202', mobile: '0900-000-002', address: '台中市範例大道 2 號' },
-    { style: 's3', name: '林志強', company: '範例公司', department: '採購部', title: '採購經理',
-      email: 'zhiqiang.lin@example.com', phone: '02-1234-5678 分機 303', mobile: '0900-000-003', address: '高雄市範例街 3 號 8 樓' }
-  ];
+    /* 桌上的三張名片（人名、公司、電話、Email 虛構；地址借用公開地標） */
+    DESK: [
+      { style: 's1', name: '王小明', company: '範例科技', department: '業務部', title: '業務副理',
+        email: 'xiaoming.wang@example.com', phone: '02-1234-5678 分機 101', mobile: '0900-000-001', address: '台北市信義區信義路五段7號 5 樓' },
+      { style: 's2', name: '陳美華', company: '範例醫學中心', department: '行政組', title: '組長',
+        email: 'meihua.chen@example.com', phone: '02-1234-5678 分機 202', mobile: '0900-000-002', address: '台中市西屯區惠來路二段101號' },
+      { style: 's3', name: '林志強', company: '範例公司', department: '採購部', title: '採購經理',
+        email: 'zhiqiang.lin@example.com', phone: '02-1234-5678 分機 303', mobile: '0900-000-003', address: '高雄市鹽埕區大勇路1號 8 樓' }
+    ],
 
-  /* 名片庫一開始就有的資料（全部虛構） */
-  var SEED = [
-    { id: 's1', name: '張雅婷', company: '範例公司', department: '業務部', title: '業務經理', email: 'yating.zhang@example.com',
-      phone: '02-1234-5678 分機 11', mobile: '0900-000-011', address: '台北市範例路 10 號', uploader: '小A', createdAt: '2026-10-08', notes: [] },
-    { id: 's2', name: '李大同', company: '範例科技', department: '研發部', title: '工程師', email: 'datong.li@example.com',
-      phone: '02-1234-5678 分機 12', mobile: '', address: '新竹市範例一路 20 號', uploader: '小B', createdAt: '2026-10-21', notes: [] },
-    { id: 's3', name: '黃淑芬', company: '範例醫學中心', department: '採購組', title: '採購專員', email: 'shufen.huang@example.com',
-      phone: '02-1234-5678 分機 13', mobile: '0900-000-013', address: '台中市範例大道 2 號', uploader: '小A', createdAt: '2026-11-02', notes: [] },
-    { id: 's4', name: '吳建宏', company: '範例科技', department: '產品部', title: '產品經理', email: 'jianhong.wu@example.com',
-      phone: '02-1234-5678 分機 14', mobile: '0900-000-014', address: '新竹市範例一路 20 號', uploader: '小C', createdAt: '2026-11-12',
-      notes: [{ text: '已離職，改找李大同', author: '小B', time: '2026-11-28' }] },
-    { id: 's5', name: '周怡君', company: '範例公司', department: '管理部', title: '行政主任', email: 'yijun.zhou@example.com',
-      phone: '02-1234-5678 分機 15', mobile: '', address: '台北市範例路 10 號', uploader: '小C', createdAt: '2026-11-20', notes: [] }
-  ];
+    /* 名片庫一開始就有的資料（人名、公司、電話、Email 虛構；地址借用公開地標，導航才找得到；新的在前面） */
+    SEED: [
+      { id: 's5', name: '周怡君', company: '範例公司', department: '管理部', title: '行政主任', email: 'yijun.zhou@example.com',
+        phone: '02-1234-5678 分機 15', mobile: '', address: '臺北市中正區中山南路21號', uploader: '小C', createdAt: '2026-11-20', tags: [], notes: [] },
+      { id: 's4', name: '吳建宏', company: '範例科技', department: '產品部', title: '產品經理', email: 'jianhong.wu@example.com',
+        phone: '02-1234-5678 分機 14', mobile: '0900-000-014', address: '新竹市東區新安路2號', uploader: '小C', createdAt: '2026-11-12', tags: ['供應商'],
+        notes: [{ text: '已離職，改找李大同', author: '小B', time: '2026-11-28' }] },
+      { id: 's3', name: '黃淑芬', company: '範例醫學中心', department: '採購組', title: '採購專員', email: 'shufen.huang@example.com',
+        phone: '02-1234-5678 分機 13', mobile: '0900-000-013', address: '台中市北區館前路1號', uploader: '小A', createdAt: '2026-11-02', tags: ['客戶', '學研／政府'], notes: [] },
+      { id: 's2', name: '李大同', company: '範例科技', department: '研發部', title: '工程師', email: 'datong.li@example.com',
+        phone: '02-1234-5678 分機 12', mobile: '', address: '新竹市東區新安路2號 3 樓', uploader: '小B', createdAt: '2026-10-21', tags: ['合作夥伴'], notes: [] },
+      { id: 's1', name: '張雅婷', company: '範例公司', department: '業務部', title: '業務經理', email: 'yating.zhang@example.com',
+        phone: '02-1234-5678 分機 11', mobile: '0900-000-011', address: '臺北市士林區至善路二段221號 3 樓', uploader: '小A', createdAt: '2026-10-08', tags: ['客戶'], notes: [] }
+    ],
+
+    t: {
+      searchPh: '輸入姓名、公司或標籤找人',
+      notePh: '輸入備註，例如：已離職',
+      countQ: function (n, all) { return '找到 ' + n + ' 筆（全部 ' + all + ' 筆）'; },
+      countAll: function (all) { return '全部 ' + all + ' 筆，新的在最上面'; },
+      libEmpty: '找不到符合的名片。換個字試試，例如只打公司的兩個字或標籤名。',
+      newTag: '剛存的', show: '看詳細 ▼', hide: '收起 ▲',
+      savedBy: '誰存的', tagsLabel: '標籤',
+      savedByVal: function (c) { return c.uploader + '，' + c.createdAt; },
+      uploadedLine: function (c) { return c.uploader + ' 存入 · ' + c.createdAt; },
+      noteLine: function (n) { return '📝 ' + n.text + '（' + n.author + ' ' + String(n.time).slice(5).replace('-', '/') + '）'; },
+      btnCall: '📞 打電話', btnNav: '📍 導航', btnMail: '✉️ 寄信', btnCopy: '複製資料', copied: '已複製',
+      btnVcf: '存通訊錄', btnNote: '📝 備註', btnEdit: '✏️ 修改資料', btnNoteLong: '📝 備註（離職等）',
+      callTitle: function (name, num) { return '📞 打給 ' + name + '：' + num; },
+      callText: '這是示範用的虛構號碼，真的撥出去可能會打給陌生人。要打開撥號畫面看看嗎？（打開後請不要按撥出）',
+      callYes: '打開撥號畫面', callNo: '取消',
+      floorLabel: '樓層',
+      vcfSaved: function (name) { return '已下載「' + name + '.vcf」，打開它就能加入手機通訊錄。'; },
+      toastGone: '這筆資料已經不在名片庫了（可能按了「重新開始示範」）。',
+      toastNoData: '這筆名片沒有這項資料。',
+      copyLabel: function (f, v) { return f + '：' + v; },
+      noteFor: function (name) { return '給「' + name + '」的備註，所有同事都看得到：'; },
+      noteInputPh: '例如：已離職、改到 OO 公司、改找王經理', noteAria: '備註內容',
+      saveNote: '儲存備註', cancel: '取消',
+      editTitle: function (name) { return '修改「' + name + '」的資料'; },
+      editHint: '改完按「存檔」，會更新原本這一筆，不會多一筆。',
+      tagsPick: '標籤（可多選）：',
+      editSave: '存檔（更新這一筆）', editCancel: '不改了',
+      editNeedName: '姓名不能空白。',
+      meEdit: function (name) { return '修改「' + name + '」的資料'; },
+      edited: function (name) { return '已更新「' + name + '」的資料，名片庫那一筆也同步改好了。'; },
+      editCanceled: '好的，沒有修改。',
+      typing: '辨識中…', noName: '（沒有辨識到姓名）',
+      seenWarn: '⚠️ 這個人可能已經見過',
+      seenLine: function (s) { return '• ' + s.name + '｜' + s.company + '\n  ' + s.uploader + '，' + s.createdAt; },
+      scanHint: function (same) { return '有錯：按「修改」直接改字。沒錯就按「' + (same ? '更新舊資料' : '存') + '」。'; },
+      done: '改好了', editedNote: '已修改。', upd: '更新舊資料', asNew: '另存新筆', saveBtn: '存', editBtn: '修改', cancelBtn: '取消',
+      canceled: '已取消這張名片。', needName: '名片上找不到姓名，請按修改補上',
+      updHead: '已更新舊資料，沒有重複新增。', savedHead: '已存入資料庫。',
+      savedTail: '\n名片庫多了一筆（電腦在右邊，手機往下滑）。\n下面可以幫他加標籤。',
+      tagPrompt: '點標籤分類（可多選，再點一次取消）：',
+      tagNow: function (list) { return '目前標籤：' + (list.length ? list.join('、') : '（無）'); },
+      addNoteFor: function (name) { return '幫「' + name + '」加備註'; },
+      askNote: function (name, mine) {
+        return '要給「' + name + '」加什麼備註？\n直接輸入，或點下方按鈕。例如：已離職、改到 OO 公司、改找 王經理。\n所有同事搜尋到他時，名字旁邊都會看到。' +
+          (mine ? '\n\n你之前寫的：' + mine + '（再輸入一次會更新）' : '');
+      },
+      noNote: '好的，沒有加備註。',
+      noteAdded: function (name, text) { return '已加上備註：' + name + '〔' + text + '〕\n同事搜尋到他時，名字旁邊會顯示。要修改：再按一次卡片上的「📝 備註」。'; },
+      notFound: function (q) { return '找不到「' + q + '」，可能還沒見過這個人。\n可以試試：姓名的一部分、公司簡稱、Email 網域（例如 example）、電話或標籤。\n\n如果你是想存名片，點下面一張名片的「拍這張」就好。'; },
+      found: function (q, n) { return '「' + q + '」找到 ' + n + ' 位名片上的人' + (n > 1 ? '，左右滑動看每一位。' : '。') + (n > 10 ? '\n先列出 10 位，可以再加關鍵字縮小範圍，例如「' + q + ' 經理」。' : '') + '\n卡片上可以直接打電話、導航、寄信、修改。'; },
+      recentHead: function (n) { return '最近 ' + n + ' 筆：'; },
+      recentEmpty: '資料庫還沒有名片。',
+      mineEmpty: '你還沒存過名片。點下面一張名片的「拍這張」試試。',
+      byWhoEmpty: function (w) { return '找不到 ' + w + ' 存的名片。試試「小A 存的」。'; },
+      byWhoHead: function (w, n) { return (w ? w + ' 存的' : '你存的') + '名片共 ' + n + ' 張' + (n > 10 ? '，先列出最新的 10 張' : '') + '。'; },
+      tagsList: function (list) { return '可用的標籤：' + list + '\n• 存檔後點按鈕加標籤（可多選）\n• 已經存的人：按「✏️ 修改資料」改標籤\n• 找某類的人：直接輸入標籤名，例如「客戶」'; },
+      help: '【名片小幫手用法】\n' +
+        '1. 拍名片 → 自動辨識，並檢查同事是否已經見過\n' +
+        '2. 辨識後可按：存／修改／取消\n' +
+        '3. 存檔後點標籤分類（可多選），例如：客戶、合作夥伴\n' +
+        '4. 搜尋：直接輸入姓名、公司（簡稱也可以）、部門、Email、電話、標籤或備註\n' +
+        '   多個關鍵字用空白分開，例如：範例 經理\n' +
+        '5. 最近 → 看最近 5 筆；我存的、小A 存的 → 看某位同事存的名片\n' +
+        '6. 搜尋結果卡片：📞 打電話、📍 導航（Google 地圖）、✉️ 寄信、存通訊錄（.vcf）\n' +
+        '7. 聯絡人離職、換公司：按「📝 備註」；資料有錯按「✏️ 修改資料」\n\n' +
+        '（示範版：打電話、寄信、導航、存通訊錄會真的打開對應的 App；電話是虛構的，撥號前會先問你）',
+      tips: '🔍 怎麼找人\n直接輸入關鍵字就會搜尋，不用加任何指令：\n' +
+        '• 姓名的一部分：張、大同\n' +
+        '• 公司或簡稱：範例科技、醫學中心\n' +
+        '• Email 網域：example\n' +
+        '• 電話：0900000011（有沒有破折號都行）\n' +
+        '• 標籤或備註：客戶、離職\n' +
+        '• 多個關鍵字用空白：範例 經理\n' +
+        '• 誰存的：我存的、小A 存的\n\n' +
+        '結果是一張張卡片，可以打電話、導航、寄信、存通訊錄、加備註、修改資料。',
+      welcome: '歡迎使用名片小幫手 👋\n\n拍名片會自動辨識、存進全公司共用的名片庫，還會告訴你「這個人同事是不是已經見過」。打名字、公司或標籤就能找人，結果卡片可以打電話、導航、寄信、加備註、修改資料。\n\n試試看：點下面一張名片的「拍這張」，或輸入「範例科技」搜尋。',
+      snap: '📷 拍這張',
+      snapAria: function (name) { return '拍 ' + name + ' 的名片'; },
+      carouselAria: '搜尋結果，可左右滑動'
+    }
+  };
+  /* LANG-END */
+
+  var T = L.t, ME = L.ME, FIELDS = L.FIELDS, KEY = L.KEY, uid = 0;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function today() { var d = new Date(); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function sortTags(list) { return L.TAGS.filter(function (t) { return list.indexOf(t) >= 0; }); }
 
   /* ---------- 資料：只放在這台瀏覽器 ---------- */
   var contacts;
+  function norm(a) {
+    return a.filter(function (c) { return c && typeof c === 'object' && c.id; }).map(function (c) {
+      if (!Array.isArray(c.tags)) c.tags = [];
+      if (!Array.isArray(c.notes)) c.notes = [];
+      return c;
+    });
+  }
   function load() {
-    try { var raw = localStorage.getItem(KEY); if (raw) { var a = JSON.parse(raw); if (Array.isArray(a)) return a; } } catch (e) {}
-    return clone(SEED);
+    try { var raw = localStorage.getItem(KEY); if (raw) { var a = JSON.parse(raw); if (Array.isArray(a)) return norm(a); } } catch (e) {}
+    return norm(clone(L.SEED));
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(contacts)); } catch (e) {} }
   contacts = load();
 
+  function byId(id) { for (var i = 0; i < contacts.length; i++) if (contacts[i].id === id) return contacts[i]; return null; }
   function findSame(card) {
     return contacts.filter(function (c) { return (card.email && c.email === card.email) || (c.name === card.name && c.company === card.company); })[0];
   }
@@ -250,32 +419,200 @@
     c.notes.unshift({ text: text, author: author, time: today() });
     save();
   }
+  function contactText(c) {
+    var lines = [c.name].concat(FIELDS.map(function (f) { return c[f[0]] ? T.copyLabel(f[1], c[f[0]]) : ''; }));
+    if (c.tags.length) lines.push(T.copyLabel(T.tagsLabel, c.tags.join(L.LIST_SEP)));
+    return lines.filter(Boolean).join('\n');
+  }
+  function recentFirst(list) {
+    return list.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) {
+      return String(b.c.createdAt).localeCompare(String(a.c.createdAt)) || a.i - b.i;
+    }).map(function (x) { return x.c; });
+  }
+
+  /* ---------- 小提示 ---------- */
+  var toastTimer;
+  function toast(text) {
+    var t = $('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 4500);
+  }
+
+  /* ---------- 真的動作：撥號、寄信、導航、存通訊錄 ---------- */
+  var ADDR_BLDG_RE = /[A-Za-z0-9一二三四五六七八九十]+\s*[棟座館]/;
+  var ADDR_FLOOR_RE = /(?:B\d+|\d+|[一二三四五六七八九十]+)\s*(?:樓|F(?![a-z]))(?:\s*之\s*[A-Za-z0-9]+)?/i;
+  var ADDR_ROOM_RE = /(?:[A-Za-z]?\d+[A-Za-z]?|[A-Za-z]{1,2}|[一二三四五六七八九十]+)\s*室/;
+  /* 導航用的地址：跟正式版 navAddr 一樣不帶樓層房號（Google 地圖會丟掉）。
+     正式版會在前面加公司名；示範版的公司是虛構的，加了反而找不到，所以不加 */
+  function navAddr(addr) {
+    var a = String(addr || '').trim().split(/\s+\/\s+|\n/)[0].trim();
+    a = a.replace(/^\s*B?\d+\s*F\.?\s*,\s*/i, '');   // 英文地址開頭的「5F.,」
+    var cut = a.search(ADDR_FLOOR_RE);
+    if (cut < 0) cut = a.search(ADDR_ROOM_RE);
+    if (cut > 5) a = a.slice(0, cut);
+    var city = a.search(/(?:台北|臺北|新北|桃園|台中|臺中|台南|臺南|高雄|基隆|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|台東|臺東|澎湖|金門|連江)[市縣]/);
+    if (city > 0) a = a.slice(city);
+    a = a.replace(/^\s*\d{3,6}(?:-\d{1,3})?\s*/, '');
+    return a.replace(/[\s,，、(（]+$/, '').slice(0, 120);
+  }
+  function navUrl(addr) { var a = navAddr(addr); return a ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a) : ''; }
+  /* 「E棟 5樓 502室」這一小段：導航不帶，另外列在卡片上 */
+  function floorOf(addr) {
+    var a = String(addr || '').trim(), out = [];
+    [ADDR_BLDG_RE, ADDR_FLOOR_RE, ADDR_ROOM_RE].forEach(function (re) { var m = a.match(re); if (m) out.push(m[0].replace(/\s+/g, '')); });
+    return out.join(' ');
+  }
+  /* tel: 只留數字和 +；分機改成「,分機」（撥通後自動按分機） */
+  function telUri(num) {
+    var m = String(num || '').match(/^(.*?)(?:分機|轉|ext\.?|x|#)\s*(\d+)\s*$/i);
+    var main = (m ? m[1] : String(num || '')).replace(/[^\d+]/g, '');
+    return main.length >= 3 ? 'tel:' + main + (m ? ',' + m[2] : '') : '';
+  }
+  /* 用頁面上的暫時連結打開 tel:（掛在頁面上，各瀏覽器才會照常處理） */
+  function openLink(href) {
+    var a = document.createElement('a'); a.href = href; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+  var dlg = $('callDlg'), dlgHref = '', dlgBack = null;
+  function askCall(c) {
+    var num = c.mobile || c.phone, href = telUri(num);
+    if (!href) { toast(T.toastNoData); return; }
+    dlgHref = href; dlgBack = document.activeElement;
+    $('callTitle').textContent = T.callTitle(c.name, num);
+    $('callText').textContent = T.callText;
+    dlg.hidden = false; $('callNo').focus();
+  }
+  function closeCall() { var was = !dlg.hidden; dlg.hidden = true; dlgHref = ''; if (was && dlgBack && dlgBack.focus) dlgBack.focus(); }
+  $('callNo').textContent = T.callNo; $('callYes').textContent = T.callYes;
+  $('callNo').onclick = closeCall;
+  $('callYes').onclick = function () { var h = dlgHref; closeCall(); if (h) openLink(h); };
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeCall(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dlg.hidden) closeCall(); });
+
+  /* vCard 3.0（UTF-8）：瀏覽器直接產生，下載「姓名.vcf」；iPhone Safari 打開會跳出加入聯絡人 */
+  function vEsc(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+  function vcardText(c) {
+    var nm = L.splitName(c.name), lines = ['BEGIN:VCARD', 'VERSION:3.0',
+      'N:' + vEsc(nm[0]) + ';' + vEsc(nm[1]) + ';;;', 'FN:' + vEsc(c.name)];
+    if (c.company || c.department) lines.push('ORG:' + vEsc(c.company) + (c.department ? ';' + vEsc(c.department) : ''));
+    if (c.title) lines.push('TITLE:' + vEsc(c.title));
+    if (c.mobile) lines.push('TEL;TYPE=CELL:' + telUri(c.mobile).replace(/^tel:/, ''));
+    if (c.phone) lines.push('TEL;TYPE=WORK:' + telUri(c.phone).replace(/^tel:/, ''));
+    if (c.email) lines.push('EMAIL;TYPE=INTERNET:' + vEsc(c.email));
+    if (c.address) lines.push('ADR;TYPE=WORK:;;' + vEsc(c.address) + ';;;;');
+    if (c.notes && c.notes.length) lines.push('NOTE:' + vEsc(c.notes[0].text));
+    lines.push('END:VCARD');
+    return lines.join('\r\n') + '\r\n';
+  }
+  function downloadVcf(c) {
+    var text = vcardText(c), name = (String(c.name || 'contact').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'contact') + '.vcf';
+    var a = document.createElement('a'); a.download = name; a.style.display = 'none';
+    var url = '';
+    try { url = URL.createObjectURL(new Blob([text], { type: 'text/vcard;charset=utf-8' })); a.href = url; }
+    catch (e) { a.href = 'data:text/vcard;charset=utf-8,' + encodeURIComponent(text); }   // Blob 不行就退回 data: URL
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    if (url) setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast(T.vcfSaved(c.name));
+  }
+
+  /* 名片上的動作按鈕：搜尋結果卡片和右邊名片庫共用。按的時候一律用名片庫裡最新的那一筆 */
+  function actionBtns(c, cls, onNote, onEdit) {
+    var out = [];
+    function live() { var cur = byId(c.id); if (!cur) toast(T.toastGone); return cur; }
+    function add(label, primary, fn) { var b = el('button', cls + (primary ? ' primary' : ''), label); b.type = 'button'; b.onclick = fn; out.push(b); return b; }
+    /* 真的連結（寄信、導航）：按下時先換成最新資料的網址 */
+    function link(label, primary, make, newTab) {
+      var a = el('a', cls + (primary ? ' primary' : ''), label); a.href = make(c);
+      if (newTab) { a.target = '_blank'; a.rel = 'noopener'; }
+      a.onclick = function (e) {
+        var cur = live(), h = cur ? make(cur) : '';
+        if (!h) { e.preventDefault(); if (cur) toast(T.toastNoData); return; }
+        a.href = h;
+      };
+      out.push(a); return a;
+    }
+    if (c.mobile || c.phone) add(T.btnCall, true, function () { var cur = live(); if (cur) askCall(cur); });
+    if (c.address) link(T.btnNav, true, function (x) { return navUrl(x.address); }, true);
+    if (c.email) link(T.btnMail, false, function (x) { return x.email ? 'mailto:' + x.email : ''; }, false);
+    var cp = add(T.btnCopy, false, function () {
+      var cur = live(); if (!cur) return;
+      var done = function () { cp.textContent = T.copied; setTimeout(function () { cp.textContent = T.btnCopy; }, 1500); };
+      try { navigator.clipboard.writeText(contactText(cur)).then(done, done); } catch (e) { done(); }
+    });
+    add(T.btnVcf, false, function () { var cur = live(); if (cur) downloadVcf(cur); });
+    add(T.btnNote, false, function () { var cur = live(); if (cur) onNote(cur); });
+    add(T.btnEdit, false, function () { var cur = live(); if (cur) onEdit(cur); });
+    return out;
+  }
+
+  /* 標籤按鈕（可多選）。sel 是目前選到的標籤，點了會直接改 sel */
+  function tagChips(sel, onChange) {
+    var box = el('div', 'chips');
+    L.TAGS.forEach(function (t) {
+      var b = el('button', 'chip', t); b.type = 'button';
+      function sync() { b.setAttribute('aria-pressed', sel.indexOf(t) >= 0 ? 'true' : 'false'); }
+      sync();
+      b.onclick = function () { var i = sel.indexOf(t); if (i >= 0) sel.splice(i, 1); else sel.push(t); sync(); if (onChange) onChange(t, i < 0); };
+      box.appendChild(b);
+    });
+    return box;
+  }
+
+  /* 修改表單的欄位（名片庫和聊天室共用） */
+  function editFields(c, onEnter) {
+    var grid = el('div', 'egrid'), inputs = {}, sel = (c.tags || []).slice();
+    [['name', L.NAME_LABEL]].concat(FIELDS).forEach(function (f) {
+      var id = 'ef' + (++uid);
+      var lb = el('label', '', f[1]); lb.htmlFor = id;
+      var inp = el('input'); inp.type = 'text'; inp.id = id; inp.maxLength = 80; inp.value = c[f[0]] || '';
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onEnter(); } });
+      inputs[f[0]] = inp; grid.appendChild(lb); grid.appendChild(inp);
+    });
+    return {
+      grid: grid, chips: tagChips(sel), inputs: inputs,
+      read: function () { var o = {}; Object.keys(inputs).forEach(function (k) { o[k] = inputs[k].value.trim(); }); o.tags = sortTags(sel); return o; }
+    };
+  }
+  function applyEdit(c, o) {
+    Object.keys(o).forEach(function (k) { c[k] = k === 'tags' ? o.tags.slice() : o[k]; });
+    save();
+  }
 
   /* ---------- 名片庫（右邊） ---------- */
-  var openId = '', noteFormId = '', newIds = {};
+  var openId = '', formMode = '', newIds = {};
+  function digits(s) { return String(s || '').replace(/\D/g, ''); }
   function matches(c, q) {
     if (!q) return true;
     var hay = [c.name, c.company, c.department, c.title, c.email, c.phone, c.mobile, c.address, c.uploader]
-      .concat((c.notes || []).map(function (n) { return n.text; })).join(' ').toLowerCase();
-    return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+      .concat(c.tags || []).concat((c.notes || []).map(function (n) { return n.text; })).join(' ').toLowerCase();
+    var dg = digits(c.phone) + ' ' + digits(c.mobile);
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) {
+      if (hay.indexOf(w) >= 0) return true;
+      var wd = w.replace(/[\s\-()]/g, '');
+      return /^\d{4,}$/.test(wd) && dg.indexOf(wd) >= 0;
+    });
   }
   function renderLib() {
     var q = $('q').value.trim();
     var list = contacts.filter(function (c) { return matches(c, q); });
-    $('count').textContent = q ? ('找到 ' + list.length + ' 筆（全部 ' + contacts.length + ' 筆）') : ('全部 ' + contacts.length + ' 筆，新的在最上面');
+    $('count').textContent = q ? T.countQ(list.length, contacts.length) : T.countAll(contacts.length);
     var box = $('results'); box.textContent = '';
-    if (!list.length) { box.appendChild(el('div', 'empty', '找不到符合的名片。換個字試試，例如只打公司的兩個字。')); return; }
+    if (!list.length) { box.appendChild(el('div', 'empty', T.libEmpty)); return; }
     list.forEach(function (c) {
       var item = el('div', 'item'); item.id = 'item-' + c.id;
       var head = el('button', 'item-head'); head.type = 'button'; head.setAttribute('aria-expanded', openId === c.id ? 'true' : 'false');
       var who = el('span', 'who');
       who.appendChild(el('b', '', c.name));
-      if (c.notes && c.notes.length) who.appendChild(el('span', 'ntag', '〔' + c.notes[0].text + '〕'));
-      if (newIds[c.id]) who.appendChild(el('span', 'newtag', '剛存的'));
-      who.appendChild(el('span', 'sub', [c.company, c.title].filter(Boolean).join('｜')));
+      if (c.notes.length) who.appendChild(el('span', 'ntag', L.NOTE_L + c.notes[0].text + L.NOTE_R));
+      if (newIds[c.id]) who.appendChild(el('span', 'newtag', T.newTag));
+      who.appendChild(el('span', 'sub', [c.company, c.title].filter(Boolean).join(L.SEP)));
+      if (c.tags.length) {
+        var tg = el('span', 'tags');
+        c.tags.forEach(function (t) { tg.appendChild(el('span', 'tagpill', t)); });
+        who.appendChild(tg);
+      }
       head.appendChild(who);
-      head.appendChild(el('span', 'arrow', openId === c.id ? '收起 ▲' : '看詳細 ▼'));
-      head.onclick = function () { openId = openId === c.id ? '' : c.id; noteFormId = ''; renderLib(); };
+      head.appendChild(el('span', 'arrow', openId === c.id ? T.hide : T.show));
+      head.onclick = function () { openId = openId === c.id ? '' : c.id; formMode = ''; renderLib(); };
       item.appendChild(head);
       if (openId === c.id) item.appendChild(detail(c));
       box.appendChild(item);
@@ -284,38 +621,54 @@
   function detail(c) {
     var d = el('div', 'detail'), dl = el('dl');
     FIELDS.forEach(function (f) { if (c[f[0]]) { dl.appendChild(el('dt', '', f[1])); dl.appendChild(el('dd', '', c[f[0]])); } });
-    dl.appendChild(el('dt', '', '誰存的')); dl.appendChild(el('dd', '', c.uploader + '，' + c.createdAt));
+    if (c.tags.length) { dl.appendChild(el('dt', '', T.tagsLabel)); dl.appendChild(el('dd', '', c.tags.join(L.LIST_SEP))); }
+    dl.appendChild(el('dt', '', T.savedBy)); dl.appendChild(el('dd', '', T.savedByVal(c)));
     d.appendChild(dl);
-    if (c.notes && c.notes.length) {
-      d.appendChild(el('div', 'nlist', c.notes.map(function (n) { return '📝 ' + n.text + '（' + n.author + ' ' + n.time.slice(5).replace('-', '/') + '）'; }).join('\n')));
-    }
+    if (c.notes.length) d.appendChild(el('div', 'nlist', c.notes.map(T.noteLine).join('\n')));
     var acts = el('div', 'acts');
-    var nb = el('button', 'btn', '📝 備註'); nb.type = 'button';
-    nb.onclick = function () { noteFormId = noteFormId === c.id ? '' : c.id; renderLib(); };
-    var cp = el('button', 'btn', '複製資料'); cp.type = 'button';
-    cp.onclick = function () {
-      var text = [c.name].concat(FIELDS.map(function (f) { return c[f[0]] ? f[1] + '：' + c[f[0]] : ''; })).filter(Boolean).join('\n');
-      var done = function () { cp.textContent = '已複製'; setTimeout(function () { cp.textContent = '複製資料'; }, 1500); };
-      try { navigator.clipboard.writeText(text).then(done, done); } catch (e) { done(); }
-    };
-    acts.appendChild(nb); acts.appendChild(cp); d.appendChild(acts);
-    if (noteFormId === c.id) d.appendChild(noteForm(c));
+    actionBtns(c, 'btn',
+      function () { formMode = formMode === 'note' ? '' : 'note'; renderLib(); },
+      function () { formMode = formMode === 'edit' ? '' : 'edit'; renderLib(); }
+    ).forEach(function (b) { acts.appendChild(b); });
+    d.appendChild(acts);
+    if (formMode === 'note') d.appendChild(noteForm(c));
+    else if (formMode === 'edit') d.appendChild(editForm(c));
     return d;
   }
   function noteForm(c) {
     var f = el('div', 'nform');
-    f.appendChild(el('div', 'lb', '給「' + c.name + '」的備註，所有同事都看得到：'));
+    f.appendChild(el('div', 'lb', T.noteFor(c.name)));
     var chips = el('div', 'chips');
-    var inp = el('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = '例如：已離職、改到 OO 公司、改找王經理'; inp.setAttribute('aria-label', '備註內容');
-    NOTE_QUICK.forEach(function (t) { var b = el('button', 'chip', t); b.type = 'button'; b.onclick = function () { inp.value = t; inp.focus(); }; chips.appendChild(b); });
+    var inp = el('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = T.noteInputPh; inp.setAttribute('aria-label', T.noteAria);
+    L.NOTE_QUICK.forEach(function (t) { var b = el('button', 'chip', t); b.type = 'button'; b.onclick = function () { inp.value = t; inp.focus(); }; chips.appendChild(b); });
     f.appendChild(chips); f.appendChild(inp);
-    var row = el('div', 'acts');
-    var ok = el('button', 'btn primary', '儲存備註'); ok.type = 'button';
-    var no = el('button', 'btn', '取消'); no.type = 'button';
-    function send() { var t = inp.value.trim(); if (!t) { inp.focus(); return; } setNote(c, t, ME); noteFormId = ''; renderLib(); flash(c.id, false); }
-    ok.onclick = send; no.onclick = function () { noteFormId = ''; renderLib(); };
+    var r = el('div', 'acts');
+    var ok = el('button', 'btn primary', T.saveNote); ok.type = 'button';
+    var no = el('button', 'btn', T.cancel); no.type = 'button';
+    function send() { var t = inp.value.trim(); if (!t) { inp.focus(); return; } setNote(c, t, ME); formMode = ''; renderLib(); flash(c.id, false); }
+    ok.onclick = send; no.onclick = function () { formMode = ''; renderLib(); };
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
-    row.appendChild(ok); row.appendChild(no); f.appendChild(row);
+    r.appendChild(ok); r.appendChild(no); f.appendChild(r);
+    return f;
+  }
+  function editForm(c) {
+    var f = el('div', 'nform eform');
+    f.appendChild(el('div', 'lb', T.editTitle(c.name) + '　' + T.editHint));
+    var ef = editFields(c, send);
+    f.appendChild(ef.grid);
+    f.appendChild(el('div', 'lb', T.tagsPick)); f.appendChild(ef.chips);
+    var msg = el('div', 'emsg'); f.appendChild(msg);
+    var r = el('div', 'acts');
+    var ok = el('button', 'btn primary', T.editSave); ok.type = 'button';
+    var no = el('button', 'btn', T.editCancel); no.type = 'button';
+    function send() {
+      var o = ef.read();
+      if (!o.name) { msg.textContent = T.editNeedName; ef.inputs.name.focus(); return; }
+      var cur = byId(c.id); if (!cur) { toast(T.toastGone); return; }
+      applyEdit(cur, o); formMode = ''; renderLib(); flash(cur.id, false);
+    }
+    ok.onclick = send; no.onclick = function () { formMode = ''; renderLib(); };
+    r.appendChild(ok); r.appendChild(no); f.appendChild(r);
     return f;
   }
   function flash(id, scroll) {
@@ -323,6 +676,12 @@
     it.classList.add('flash');
     if (scroll && it.scrollIntoView && window.matchMedia('(min-width: 861px)').matches) it.scrollIntoView({ block: 'nearest' });
     setTimeout(function () { var x = $('item-' + id); if (x) x.classList.remove('flash'); }, 2600);
+  }
+  /* 聊天室改了資料後，讓名片庫看得到那一筆並閃一下 */
+  function showInLib(id) {
+    var c = byId(id);
+    if (c && !matches(c, $('q').value.trim())) $('q').value = '';
+    renderLib(); flash(id, true);
   }
   $('q').addEventListener('input', renderLib);
   $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') renderLib(); });
@@ -338,35 +697,47 @@
   }
   function botText(text) { var r = row('bot'); r.appendChild(el('div', 'bubble', text)); scrollDown(); return r; }
   function meText(text) { var r = row('me'); r.appendChild(el('div', 'bubble', text)); scrollDown(); return r; }
-  function setQuick(labels, handler) {
+  /* 快捷按鈕；沒有其他按鈕時顯示常駐選單 */
+  function setQuick(items, handler) {
     var q = $('quick'); q.textContent = '';
-    (labels || []).forEach(function (t) { var b = el('button', '', t); b.type = 'button'; b.onclick = function () { handler(t); }; q.appendChild(b); });
-    scrollDown();
+    var isMenu = !items || !items.length;
+    if (isMenu) { items = L.MENU; handler = onUserText; }
+    q.classList.toggle('menu', isMenu);
+    items.forEach(function (it) {
+      var label = Array.isArray(it) ? it[0] : it, send = Array.isArray(it) ? it[1] : it;
+      var b = el('button', '', label); b.type = 'button'; b.onclick = function () { handler(send); }; q.appendChild(b);
+    });
+    q.scrollLeft = 0; scrollDown();
   }
+  function resetInput() { noteTarget = null; $('chatInput').placeholder = T.searchPh; }
   function cardEl(card, big) {
     var c = el('div', 'bcard ' + card.style + (big ? ' big' : ''));
     var t = el('div', 't');
     t.appendChild(el('span', 'n', card.name));
-    t.appendChild(el('span', 'c', card.company + (big ? '　' + card.title : '')));
+    t.appendChild(el('span', 'c', card.company));
+    t.appendChild(el('span', 'ti', card.title));
     t.appendChild(el('span', 'more', card.phone + '\n' + card.email));
-    t.lastChild.style.whiteSpace = 'pre';
     c.appendChild(t); return c;
   }
   function setBusy(b) {
     busy = b;
     Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (x) { x.disabled = b; });
   }
+  function lockBox(box) { Array.prototype.forEach.call(box.querySelectorAll('input, button'), function (x) { x.disabled = true; }); }
 
   function shoot(i) {
     if (busy) return;
-    setBusy(true); noteTarget = null; setQuick([]); $('chatInput').placeholder = '輸入姓名或公司找人';
-    var r = row('me'); var b = el('div', 'bubble photo'); b.appendChild(cardEl(DESK[i], true)); r.appendChild(b); scrollDown();
-    var t = row('bot'); var tb = el('div', 'bubble typing', '辨識中…');
+    setBusy(true); resetInput(); setQuick([]);
+    var r = row('me'); var b = el('div', 'bubble photo'); b.appendChild(cardEl(L.DESK[i], true)); r.appendChild(b); scrollDown();
+    var t = row('bot'); var tb = el('div', 'bubble typing', T.typing);
     tb.appendChild(el('i')); tb.appendChild(el('i')); tb.appendChild(el('i')); t.appendChild(tb); scrollDown();
     setTimeout(function () {
-      chat.removeChild(t);
-      var card = clone(DESK[i]); delete card.style;
-      resultCard({ card: card, done: false, editing: false, note: '' });
+      var alive = chat.contains(t);   // 中途按了「重新開始示範」就不再出卡片
+      if (alive) chat.removeChild(t);
+      if (alive) {
+        var card = clone(L.DESK[i]); delete card.style;
+        resultCard({ card: card, done: false, editing: false, note: '' });
+      }
       setBusy(false);
     }, 1200);
   }
@@ -379,9 +750,9 @@
       var same = findSame(st.card);
       var body = el('div', 'fbody');
       if (st.note) body.appendChild(el('div', 'fnote', st.note));
-      body.appendChild(el('div', 'fname', st.card.name || '（沒有辨識到姓名）'));
+      body.appendChild(el('div', 'fname', st.card.name || T.noName));
       var inputs = {};
-      (st.editing ? [['name', '姓名']].concat(FIELDS) : FIELDS).forEach(function (f) {
+      (st.editing ? [['name', L.NAME_LABEL]].concat(FIELDS) : FIELDS).forEach(function (f) {
         if (!st.editing && !st.card[f[0]]) return;
         var fr = el('div', 'frow'); fr.appendChild(el('span', 'k', f[1]));
         if (st.editing) {
@@ -391,11 +762,11 @@
         body.appendChild(fr);
       });
       if (same && !st.editing && !st.done) {
-        var w = el('div', 'fwarn'); w.appendChild(el('b', '', '⚠️ 這個人可能已經見過'));
-        w.appendChild(document.createTextNode('• ' + same.name + '｜' + same.company + '\n  ' + same.uploader + '，' + same.createdAt));
+        var w = el('div', 'fwarn'); w.appendChild(el('b', '', T.seenWarn));
+        w.appendChild(document.createTextNode(T.seenLine(same)));
         w.style.whiteSpace = 'pre-wrap'; body.appendChild(w);
       }
-      if (!st.editing) body.appendChild(el('div', 'fhint', '有錯：按「修改」直接改字。沒錯就按「' + (same ? '更新舊資料' : '存') + '」。'));
+      if (!st.editing) body.appendChild(el('div', 'fhint', T.scanHint(!!same)));
       box.appendChild(body);
 
       var foot = el('div', 'ffoot');
@@ -403,95 +774,196 @@
         var b = el('button', 'fbtn' + (primary ? ' primary' : ''), label); b.type = 'button'; b.disabled = st.done; b.onclick = fn; return b;
       }
       if (st.editing) {
-        foot.appendChild(btn('改好了', true, function () {
+        foot.appendChild(btn(T.done, true, function () {
           Object.keys(inputs).forEach(function (k) { st.card[k] = inputs[k].value.trim(); });
-          st.editing = false; st.note = '已修改。'; draw(); scrollDown();
+          st.editing = false; st.note = T.editedNote; draw(); scrollDown();
         }));
       } else {
         if (same) {
-          foot.appendChild(btn('更新舊資料', true, function () { finish('upd', same); }));
-          foot.appendChild(btn('另存新筆', false, function () { finish('new'); }));
-        } else foot.appendChild(btn('存', true, function () { finish('save'); }));
+          foot.appendChild(btn(T.upd, true, function () { finish('upd', same); }));
+          foot.appendChild(btn(T.asNew, false, function () { finish('new'); }));
+        } else foot.appendChild(btn(T.saveBtn, true, function () { finish('save'); }));
         var r2 = el('div', 'r');
-        r2.appendChild(btn('修改', false, function () { st.editing = true; draw(); scrollDown(); }));
-        r2.appendChild(btn('取消', false, function () { st.done = true; draw(); botText('已取消這張名片。'); }));
+        r2.appendChild(btn(T.editBtn, false, function () { st.editing = true; draw(); scrollDown(); }));
+        r2.appendChild(btn(T.cancelBtn, false, function () { st.done = true; draw(); botText(T.canceled); }));
         foot.appendChild(r2);
       }
       box.appendChild(foot);
     }
     function finish(mode, same) {
-      if (!String(st.card.name || '').trim()) { botText('名片上找不到姓名，請按修改補上'); return; }
+      if (!String(st.card.name || '').trim()) { botText(T.needName); return; }
       st.done = true; draw();
       var c, head;
-      if (mode === 'upd') {
-        c = same; Object.keys(st.card).forEach(function (k) { c[k] = st.card[k]; });
+      if (mode === 'upd' && byId(same.id)) {
+        c = byId(same.id); Object.keys(st.card).forEach(function (k) { c[k] = st.card[k]; });
         contacts = [c].concat(contacts.filter(function (x) { return x !== c; }));
-        head = '已更新舊資料，沒有重複新增。';
+        head = T.updHead;
       } else {
-        c = clone(st.card); c.id = 'n' + Date.now(); c.uploader = ME; c.createdAt = today(); c.notes = [];
-        contacts.unshift(c); head = '已存入資料庫。';
+        c = clone(st.card); c.id = 'n' + Date.now(); c.uploader = ME; c.createdAt = today(); c.tags = []; c.notes = [];
+        contacts.unshift(c); head = T.savedHead;
       }
       newIds[c.id] = true; save();
-      $('q').value = ''; openId = ''; noteFormId = ''; renderLib(); flash(c.id, true);
-      botText(head + '\n名片庫多了一筆（電腦在右邊，手機往下滑）。');
+      $('q').value = ''; openId = ''; formMode = ''; renderLib(); flash(c.id, true);
+      botText(head + T.savedTail);
       savedCard(c);
     }
     draw(); scrollDown();
   }
 
-  /* 存好的名片小卡，上面有「📝 備註」按鈕 */
+  /* 存好的名片小卡：加標籤（可多選）、📝 備註、✏️ 修改資料 */
   function savedCard(c) {
     var r = row('bot'); var box = el('div', 'flex'); r.appendChild(box);
     var body = el('div', 'fbody');
     body.appendChild(el('div', 'fname', c.name));
-    body.appendChild(el('div', 'fnote', [c.company, c.title].filter(Boolean).join('｜')));
+    body.appendChild(el('div', 'fnote', [c.company, c.title].filter(Boolean).join(L.SEP)));
+    body.appendChild(el('div', 'fhint', T.tagPrompt));
+    var sel = c.tags.slice();
+    var now = el('div', 'fnote', T.tagNow(c.tags));
+    body.appendChild(tagChips(sel, function (t, on) {
+      var cur = byId(c.id); if (!cur) { toast(T.toastGone); return; }
+      var rest = cur.tags.filter(function (x) { return x !== t; });
+      cur.tags = sortTags(on ? rest.concat([t]) : rest); save();
+      now.textContent = T.tagNow(cur.tags); showInLib(cur.id);
+    }));
+    body.appendChild(now);
+    box.appendChild(body);
+    var foot = el('div', 'ffoot'), r2 = el('div', 'r');
+    var nb = el('button', 'fbtn', T.btnNoteLong); nb.type = 'button';
+    nb.onclick = function () { var cur = byId(c.id); if (!cur) { toast(T.toastGone); return; } meText(T.addNoteFor(cur.name)); askNote(cur); };
+    var eb = el('button', 'fbtn', T.btnEdit); eb.type = 'button';
+    eb.onclick = function () { var cur = byId(c.id); if (!cur) { toast(T.toastGone); return; } editInChat(cur); };
+    r2.appendChild(nb); r2.appendChild(eb); foot.appendChild(r2); box.appendChild(foot); scrollDown();
+  }
+
+  /* 搜尋結果卡片（照正式版 contactBubble_） */
+  function contactBubble(c) {
+    var box = el('div', 'flex cbub');
+    var body = el('div', 'fbody');
+    var nm = el('div', 'fname', c.name);
+    if (c.notes.length) nm.appendChild(el('span', 'ntag', L.NOTE_L + c.notes[0].text + L.NOTE_R));
+    body.appendChild(nm);
+    if (c.company) body.appendChild(el('div', 'cco', c.company));
+    var sub = [c.department, c.title].filter(Boolean).join(L.SEP);
+    if (sub) body.appendChild(el('div', 'csub', sub));
+    var rows = el('div', 'crows');
+    FIELDS.forEach(function (f) {
+      if (['mobile', 'phone', 'email', 'address'].indexOf(f[0]) < 0 || !c[f[0]]) return;
+      var fr = el('div', 'frow'); fr.appendChild(el('span', 'k', f[1])); fr.appendChild(el('span', 'v', c[f[0]])); rows.appendChild(fr);
+    });
+    var fl = floorOf(c.address);
+    if (fl) { var ff = el('div', 'frow'); ff.appendChild(el('span', 'k', T.floorLabel)); ff.appendChild(el('span', 'v', '📍 ' + fl)); rows.appendChild(ff); }
+    body.appendChild(rows);
+    body.appendChild(el('div', 'cmeta', T.uploadedLine(c)));
+    if (c.tags.length) body.appendChild(el('div', 'ctags', '🏷 ' + c.tags.join(L.LIST_SEP)));
+    c.notes.slice(0, 2).forEach(function (n) { body.appendChild(el('div', 'cnote', T.noteLine(n))); });
+    box.appendChild(body);
+    var foot = el('div', 'ffoot fgrid');
+    actionBtns(c, 'fbtn',
+      function (cur) { meText(T.addNoteFor(cur.name)); askNote(cur); },
+      function (cur) { editInChat(cur); }
+    ).forEach(function (b) { foot.appendChild(b); });
+    box.appendChild(foot);
+    return box;
+  }
+  function carousel(list) {
+    var r = row('bot'); var car = el('div', 'carousel'); car.setAttribute('role', 'group'); car.setAttribute('aria-label', T.carouselAria);
+    list.forEach(function (c) { car.appendChild(contactBubble(c)); });
+    r.appendChild(car); scrollDown();
+  }
+
+  /* 在聊天室修改已經存好的名片（正式版是開網頁表單，示範版直接在卡片上改） */
+  function editInChat(c) {
+    resetInput(); setQuick([]);
+    meText(T.meEdit(c.name));
+    var r = row('bot'); var box = el('div', 'flex'); r.appendChild(box);
+    var body = el('div', 'fbody');
+    body.appendChild(el('div', 'fnote', T.editHint));
+    body.appendChild(el('div', 'fname', T.editTitle(c.name)));
+    var ef = editFields(c, send);
+    body.appendChild(ef.grid);
+    body.appendChild(el('div', 'fnote', T.tagsPick)); body.appendChild(ef.chips);
+    var msg = el('div', 'emsg'); body.appendChild(msg);
     box.appendChild(body);
     var foot = el('div', 'ffoot');
-    var b = el('button', 'fbtn', '📝 備註（離職等）'); b.type = 'button';
-    b.onclick = function () { meText('幫「' + c.name + '」加備註'); askNote(c); };
-    foot.appendChild(b); box.appendChild(foot); scrollDown();
+    var ok = el('button', 'fbtn primary', T.editSave); ok.type = 'button';
+    var no = el('button', 'fbtn', T.editCancel); no.type = 'button';
+    var r2 = el('div', 'r'); r2.appendChild(no);
+    foot.appendChild(ok); foot.appendChild(r2); box.appendChild(foot);
+    function send() {
+      if (ok.disabled) return;
+      var o = ef.read();
+      if (!o.name) { msg.textContent = T.editNeedName; ef.inputs.name.focus(); return; }
+      var cur = byId(c.id); if (!cur) { toast(T.toastGone); return; }
+      applyEdit(cur, o); lockBox(box); msg.textContent = '';
+      botText(T.edited(cur.name));
+      carousel([cur]);
+      showInLib(cur.id);
+    }
+    ok.onclick = send;
+    no.onclick = function () { lockBox(box); botText(T.editCanceled); };
+    scrollDown();
   }
+
   function askNote(c) {
     noteTarget = c.id;
     var mine = (c.notes || []).filter(function (n) { return n.author === ME; })[0];
-    botText('要給「' + c.name + '」加什麼備註？\n直接輸入，或點下方按鈕。例如：已離職、改到 OO 公司、改找 王經理。\n所有同事搜尋到他時，名字旁邊都會看到。' +
-      (mine ? '\n\n你之前寫的：' + mine.text + '（再輸入一次會更新）' : ''));
-    $('chatInput').placeholder = '輸入備註，例如：已離職';
-    setQuick(NOTE_QUICK.concat(['取消']), onUserText);
+    botText(T.askNote(c.name, mine ? mine.text : ''));
+    $('chatInput').placeholder = T.notePh;
+    setQuick(L.NOTE_QUICK.concat([L.CANCEL]), onUserText);
   }
+
   function onUserText(text) {
     text = String(text || '').trim(); if (!text) return;
     meText(text); setQuick([]);
     if (noteTarget) {
-      var c = contacts.filter(function (x) { return x.id === noteTarget; })[0];
-      noteTarget = null; $('chatInput').placeholder = '輸入姓名或公司找人';
-      if (text === '取消' || !c) { botText('好的，沒有加備註。'); return; }
-      setNote(c, text, ME); renderLib(); flash(c.id, true);
-      botText('已加上備註：' + c.name + '〔' + text + '〕\n同事搜尋到他時，名字旁邊會顯示。要修改：再按一次卡片上的「📝 備註」。');
+      var c = byId(noteTarget);
+      resetInput();
+      if (text === L.CANCEL || !c) { botText(T.noNote); return; }
+      setNote(c, text, ME); showInLib(c.id);
+      botText(T.noteAdded(c.name, text));
       return;
     }
+    var m;
+    if (L.cmd.help.test(text)) { botText(T.help); return; }
+    if (L.cmd.tips.test(text)) { botText(T.tips); return; }
+    if ((m = text.match(L.cmd.recent))) {
+      var n = Math.min(20, Math.max(1, Number(m[1] || 5)));
+      var rec = recentFirst(contacts).slice(0, n);
+      if (!rec.length) { botText(T.recentEmpty); return; }
+      botText(T.recentHead(rec.length)); carousel(rec); return;
+    }
+    if (L.cmd.tags.test(text)) { botText(T.tagsList(L.TAGS.join(L.LIST_SEP))); return; }
+    var who = '';
+    if (L.cmd.mine.test(text)) who = ME;
+    else if ((m = text.match(L.cmd.byWho))) who = String(m[1] || m[2] || '').trim();
+    if (who) {
+      var lw = who.toLowerCase();
+      var ul = recentFirst(contacts.filter(function (x) { return String(x.uploader || '').toLowerCase() === lw; }));
+      if (!ul.length) { botText(who === ME ? T.mineEmpty : T.byWhoEmpty(who)); return; }
+      botText(T.byWhoHead(who === ME ? '' : ul[0].uploader, ul.length)); carousel(ul.slice(0, 10)); return;
+    }
     /* 其他文字一律當成找人 */
-    var hit = contacts.filter(function (c) { return matches(c, text); });
-    if (!hit.length) { botText('找不到「' + text + '」。換個字試試，例如只打公司的兩個字。'); return; }
-    botText('找到 ' + hit.length + ' 筆：\n' + hit.slice(0, 5).map(function (c, i) {
-      return (i + 1) + '. ' + c.name + (c.notes && c.notes.length ? '〔' + c.notes[0].text + '〕' : '') + '｜' + c.company + '\n   ' + (c.mobile || c.phone);
-    }).join('\n'));
+    var hit = contacts.filter(function (x) { return matches(x, text); });
+    if (!hit.length) { botText(T.notFound(text)); return; }
+    botText(T.found(text, hit.length)); carousel(hit.slice(0, 10));
   }
   $('sendForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('chatInput').value; $('chatInput').value = ''; onUserText(v); });
 
   function startChat() {
-    chat.textContent = ''; setQuick([]); noteTarget = null;
-    botText('歡迎使用名片小幫手 👋\n\n拍名片就會自動辨識、存進全公司共用的資料庫，還會告訴你「這個人同事是不是已經見過」。\n\n點下面任一張名片的「拍這張」試試看。');
+    chat.textContent = ''; resetInput();
+    botText(T.welcome);
+    setQuick([]);
   }
-  DESK.forEach(function (card, i) {
-    var b = el('button', 'pick'); b.type = 'button'; b.setAttribute('aria-label', '拍 ' + card.name + ' 的名片');
-    b.appendChild(cardEl(card, false)); b.appendChild(el('span', 'go', '📷 拍這張'));
+  L.DESK.forEach(function (card, i) {
+    var b = el('button', 'pick'); b.type = 'button'; b.setAttribute('aria-label', T.snapAria(card.name));
+    b.appendChild(cardEl(card, false)); b.appendChild(el('span', 'go', T.snap));
     b.onclick = function () { shoot(i); };
     $('tray').appendChild(b);
   });
   $('resetBtn').onclick = function () {
     try { localStorage.removeItem(KEY); } catch (e) {}
-    contacts = clone(SEED); newIds = {}; openId = ''; noteFormId = ''; $('q').value = '';
+    contacts = norm(clone(L.SEED)); newIds = {}; openId = ''; formMode = ''; $('q').value = '';
+    $('toast').classList.remove('show'); closeCall(); setBusy(false);
     renderLib(); startChat();
   };
 
@@ -506,7 +978,7 @@
 @media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:190px;padding:6px 8px}}
 </style>
 <div id="demo-badge" role="note">
-<span>示範版：資料都是虛構的，不會連到任何外部服務。</span>
+<span>示範版：資料都是虛構的；導航會開 Google 地圖。</span>
 <a href="../">回首頁</a>
 <button type="button" aria-label="關閉示範版提示" onclick="this.parentNode.style.display='none'">✕</button>
 </div>
