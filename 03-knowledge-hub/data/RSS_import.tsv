@@ -1,0 +1,25 @@
+📚 期刊｜你的期刊1	https://example.com/rss/你的期刊1	產品A
+📚 期刊｜你的期刊2	https://example.com/rss/你的期刊2	產品B
+📚 PubMed｜產品A	https://example.com/rss/pubmed-產品A	產品A
+📚 PubMed｜產品B	https://example.com/rss/pubmed-產品B	產品B
+📚 PubMed｜產品C	https://example.com/rss/pubmed-產品C	產品C
+📚 PubMed｜產品D	https://example.com/rss/pubmed-產品D	產品D
+📚 PubMed｜產品E	https://example.com/rss/pubmed-產品E	產品E
+📚 PubMed｜產品F	https://example.com/rss/pubmed-產品F	產品F
+新聞｜產品A	https://example.com/rss/新聞-產品A	產品A
+新聞｜產品B	https://example.com/rss/新聞-產品B	產品B
+新聞｜法規與給付政策	https://example.com/rss/新聞-法規政策	法規政策
+新聞｜競品情報	https://example.com/rss/新聞-競品	競品動態
+新聞｜主管機關公告(備用)	https://example.com/rss/主管機關公告	法規政策	停用
+新聞｜產業動態(量大_選開)	https://example.com/rss/新聞-產業	產業動態	停用
+標案｜產品A關鍵字1	https://bidscan.tw/api/rss?q=產品A關鍵字1	產品A
+標案｜產品A關鍵字2	https://bidscan.tw/api/rss?q=產品A關鍵字2	產品A
+標案｜產品B關鍵字1	https://bidscan.tw/api/rss?q=產品B關鍵字1	產品B
+標案｜產品B關鍵字2	https://bidscan.tw/api/rss?q=產品B關鍵字2	產品B
+標案｜產品C關鍵字1	https://bidscan.tw/api/rss?q=產品C關鍵字1	產品C
+標案｜產品D關鍵字1	https://bidscan.tw/api/rss?q=產品D關鍵字1	產品D
+標案｜產品E關鍵字1	https://bidscan.tw/api/rss?q=產品E關鍵字1	產品E
+標案｜產品F關鍵字1	https://bidscan.tw/api/rss?q=產品F關鍵字1	產品F
+標案｜基因檢測(量大_選開)	https://bidscan.tw/api/rss?q=基因檢測	市場情報	停用
+標案｜分子診斷(量大_選開)	https://bidscan.tw/api/rss?q=分子診斷	市場情報	停用
+標案｜精準醫療(量大_選開)	https://bidscan.tw/api/rss?q=精準醫療	市場情報	停用

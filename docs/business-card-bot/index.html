@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>示範版｜名片辨識 LINE 機器人</title>
+<meta name="description" content="名片辨識 LINE 機器人的試玩版：點一張名片假裝拍照，看機器人怎麼辨識、存進共用名片庫、加備註。資料全部虛構。">
+<style>
+  /* 三個主色：深藍、墨灰、米白；淡色由深藍調淡。聊天畫面另用一個綠色當「我說的話」 */
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+    --line: #c9d9ea;
+    --green: #a5e3a0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.7 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--blue); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 96px; }
+  .back { display: inline-block; font-size: 14px; margin-bottom: 10px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
+  .lead { font-size: 16px; color: var(--ink-soft); margin: 0 0 24px; max-width: 760px; }
+  .cols { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+  .col-title { font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+  .col-title span { display: inline-block; background: var(--blue); color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 24px; text-align: center; font-size: 13px; margin-right: 6px; }
+
+  /* ---------- 手機 ---------- */
+  .phone { background: #fff; border: 2px solid var(--ink); border-radius: 28px; overflow: hidden; }
+  .chat-head { background: var(--ink); color: #fff; padding: 12px 16px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--blue-tint); color: var(--blue); display: grid; place-items: center; font-size: 15px; flex: 0 0 auto; }
+  .chat-head small { display: block; font-weight: 400; font-size: 11px; opacity: .8; line-height: 1.3; }
+  .chat { height: 430px; overflow-y: auto; background: var(--blue-tint); padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { display: flex; gap: 6px; max-width: 100%; }
+  .msg.me { justify-content: flex-end; }
+  .msg .avatar { width: 26px; height: 26px; font-size: 13px; background: #fff; }
+  .bubble { max-width: 82%; padding: 8px 12px; border-radius: 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .bot .bubble { background: #fff; border-top-left-radius: 4px; }
+  .me .bubble { background: var(--green); border-top-right-radius: 4px; }
+  .bubble.photo { padding: 6px; }
+  .typing { color: var(--ink-soft); }
+  .typing i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-soft); margin-left: 3px; animation: blink 1s infinite; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+  /* 辨識結果卡片 */
+  .flex { background: #fff; border-radius: 14px; width: 272px; max-width: 88%; overflow: hidden; font-size: 13px; }
+  .flex .fbody { padding: 12px 14px 8px; }
+  .flex .fnote { font-size: 11px; color: var(--ink-soft); }
+  .flex .fname { font-weight: 700; font-size: 17px; margin: 2px 0 8px; }
+  .frow { display: flex; gap: 8px; line-height: 1.5; margin-bottom: 3px; }
+  .frow .k { flex: 0 0 42px; color: var(--ink-soft); }
+  .frow .v { flex: 1; min-width: 0; word-break: break-all; }
+  .frow input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 13px; background: var(--paper); }
+  .fwarn { background: var(--blue-tint); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 12px; line-height: 1.5; }
+  .fwarn b { display: block; }
+  .fhint { font-size: 11px; color: var(--ink-soft); margin-top: 8px; line-height: 1.5; }
+  .ffoot { padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .ffoot .r { display: flex; gap: 6px; }
+  .fbtn { flex: 1; border: 0; border-radius: 8px; padding: 7px 6px; font-size: 13px; font-weight: 600; background: var(--blue-tint); color: var(--ink); }
+  .fbtn.primary { background: var(--blue); color: #fff; }
+  .fbtn:disabled { opacity: .45; cursor: default; }
+
+  .quick { display: flex; gap: 6px; padding: 8px 10px 0; flex-wrap: wrap; background: #fff; }
+  .quick:empty { display: none; }
+  .quick button { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 999px; padding: 3px 12px; font-size: 13px; }
+  .inputbar { display: flex; gap: 6px; padding: 8px 10px; background: #fff; }
+  .inputbar input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; background: var(--paper); }
+  .inputbar button { border: 0; background: var(--blue); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+
+  .tray { border-top: 1px solid var(--line); padding: 10px 10px 14px; background: #fff; }
+  .tray p { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+  .tray-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pick { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 6px 6px 7px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  .pick:hover, .pick:focus-visible { border-color: var(--blue); outline: none; }
+  .pick:disabled { opacity: .5; cursor: default; }
+  .pick .go { font-size: 12px; font-weight: 700; color: var(--blue); text-align: center; }
+
+  /* 用 CSS 畫的名片 */
+  .bcard { background: #fff; border: 1px solid var(--line); border-radius: 4px; aspect-ratio: 16 / 10; position: relative; overflow: hidden; text-align: left; line-height: 1.3; }
+  .bcard::before { content: ""; position: absolute; background: var(--blue); }
+  .bcard.s1::before { left: 0; top: 0; bottom: 0; width: 8%; }
+  .bcard.s2::before { left: 0; right: 0; top: 0; height: 16%; }
+  .bcard.s3::before { right: 8%; top: 12%; width: 14%; aspect-ratio: 1; border-radius: 50%; }
+  .bcard .t { position: absolute; left: 16%; right: 6%; top: 24%; }
+  .bcard.s3 .t { left: 8%; }
+  .bcard .n { font-weight: 700; font-size: 11px; display: block; white-space: nowrap; }
+  .bcard .c { font-size: 8.5px; color: var(--ink-soft); display: block; white-space: nowrap; }
+  .bcard .more { display: none; }
+  .bcard.big { width: 200px; }
+  .bcard.big .n { font-size: 16px; }
+  .bcard.big .c { font-size: 10.5px; }
+  .bcard.big .more { display: block; font-size: 9px; color: var(--ink-soft); margin-top: 6px; line-height: 1.45; white-space: nowrap; }
+
+  /* ---------- 名片庫 ---------- */
+  .lib { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; padding: 18px 20px 20px; }
+  .lib-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .lib h2 { font-size: 19px; margin: 0; }
+  .lib .tagline { font-size: 13px; color: var(--ink-soft); margin: 0 0 14px; }
+  .reset { border: 1px solid var(--line); background: #fff; border-radius: 8px; font-size: 13px; padding: 4px 10px; color: var(--ink-soft); }
+  .srow { display: flex; gap: 8px; }
+  .srow input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: var(--paper); }
+  .srow input:focus, .inputbar input:focus, .nform input:focus { outline: 2px solid var(--blue); outline-offset: 0; }
+  .btn { border: 1px solid var(--blue); background: #fff; color: var(--blue); border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .tip { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+  .count { font-size: 13px; color: var(--ink-soft); margin: 14px 0 6px; }
+  .item { border: 1px solid var(--blue-tint); border-radius: 10px; margin-bottom: 8px; transition: background-color .6s, border-color .6s; }
+  .item.flash { background: var(--blue-tint); border-color: var(--blue); }
+  .item-head { display: flex; width: 100%; text-align: left; background: none; border: 0; padding: 10px 14px; gap: 10px; align-items: center; }
+  .item-head .who { flex: 1; min-width: 0; }
+  .item-head b { font-size: 16px; }
+  .ntag { color: var(--blue); font-weight: 700; font-size: 14px; margin-left: 4px; }
+  .newtag { background: var(--blue); color: #fff; font-size: 11px; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; font-weight: 600; }
+  .item-head .sub { display: block; font-size: 13px; color: var(--ink-soft); }
+  .item-head .arrow { color: var(--blue); font-size: 13px; flex: 0 0 auto; }
+  .detail { padding: 2px 14px 14px; font-size: 14px; }
+  .detail dl { margin: 0; display: grid; grid-template-columns: 64px 1fr; gap: 2px 10px; }
+  .detail dt { color: var(--ink-soft); }
+  .detail dd { margin: 0; word-break: break-all; }
+  .nlist { background: var(--blue-tint); border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .nform { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .nform .lb { font-size: 13px; color: var(--ink-soft); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 2px 12px; font-size: 13px; }
+  .nform input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; background: var(--paper); }
+  .empty { color: var(--ink-soft); font-size: 14px; padding: 16px 0; }
+  .foot { font-size: 13px; color: var(--ink-soft); margin-top: 28px; }
+
+  @media (max-width: 860px) {
+    .cols { grid-template-columns: 1fr; }
+    .phone-col { max-width: 420px; width: 100%; margin: 0 auto; }
+  }
+  @media (max-width: 560px) {
+    main { padding: 24px 14px 110px; }
+    h1 { font-size: 23px; }
+    .lib { padding: 14px; }
+    .chat { height: 400px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← 回示範網站首頁</a>
+  <h1>💬 名片辨識 LINE 機器人</h1>
+  <p class="lead">在 LINE 拍名片，機器人就把上面的字讀出來，存進全公司共用的名片庫，同事離職也不會斷了聯絡人。先在手機畫面下方點一張名片的「拍這張」，再按「存」，看名片庫多出一筆。</p>
+
+  <div class="cols">
+    <section class="phone-col" aria-label="手機上的聊天畫面">
+      <p class="col-title"><span>1</span>手機：在聊天室拍名片</p>
+      <div class="phone">
+        <div class="chat-head"><div class="avatar">📇</div><div>名片小幫手<small>公司的名片機器人（示範）</small></div></div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="quick" id="quick"></div>
+        <form class="inputbar" id="sendForm" autocomplete="off">
+          <input type="text" id="chatInput" maxlength="60" placeholder="輸入姓名或公司找人" aria-label="輸入訊息">
+          <button type="submit">送出</button>
+        </form>
+        <div class="tray">
+          <p>桌上有 3 張名片，點一張假裝拍照：</p>
+          <div class="tray-grid" id="tray"></div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="網頁版名片庫">
+      <p class="col-title"><span>2</span>電腦：全公司共用的名片庫</p>
+      <div class="lib">
+        <div class="lib-head">
+          <h2>名片辨識資料庫</h2>
+          <button type="button" class="reset" id="resetBtn">重新開始示範</button>
+        </div>
+        <p class="tagline">交接不斷線：讓公司每個人拿到的聯繫方式都能延續</p>
+        <div class="srow">
+          <input type="text" id="q" placeholder="輸入姓名、公司、Email、電話" aria-label="搜尋名片">
+          <button type="button" class="btn primary" id="searchBtn">搜尋</button>
+        </div>
+        <p class="tip">小技巧：點一筆名片可以看完整資料；發現對方已離職，按「📝 備註」寫一句，所有同事都看得到。</p>
+        <div class="count" id="count"></div>
+        <div id="results"></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot">這一頁是示範：沒有真的連到 LINE，也沒有真的做影像辨識，名片上的人和公司都是編的。真正的版本要有 LINE 官方帳號才能運作。</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'demo_cardbot_contacts_v1';
+  var ME = '你';
+  var NOTE_QUICK = ['已離職', '已退休', '換公司了', '電話已失效'];
+  var FIELDS = [['company', '公司'], ['department', '部門'], ['title', '職稱'], ['email', 'Email'], ['phone', '電話'], ['mobile', '手機'], ['address', '地址']];
+
+  /* 桌上的三張名片（全部虛構） */
+  var DESK = [
+    { style: 's1', name: '王小明', company: '範例科技', department: '業務部', title: '業務副理',
+      email: 'xiaoming.wang@example.com', phone: '02-1234-5678 分機 101', mobile: '0900-000-001', address: '台北市範例路 1 號 5 樓' },
+    { style: 's2', name: '陳美華', company: '範例醫學中心', department: '行政組', title: '組長',
+      email: 'meihua.chen@example.com', phone: '02-1234-5678 分機 202', mobile: '0900-000-002', address: '台中市範例大道 2 號' },
+    { style: 's3', name: '林志強', company: '範例公司', department: '採購部', title: '採購經理',
+      email: 'zhiqiang.lin@example.com', phone: '02-1234-5678 分機 303', mobile: '0900-000-003', address: '高雄市範例街 3 號 8 樓' }
+  ];
+
+  /* 名片庫一開始就有的資料（全部虛構） */
+  var SEED = [
+    { id: 's1', name: '張雅婷', company: '範例公司', department: '業務部', title: '業務經理', email: 'yating.zhang@example.com',
+      phone: '02-1234-5678 分機 11', mobile: '0900-000-011', address: '台北市範例路 10 號', uploader: '小A', createdAt: '2026-10-08', notes: [] },
+    { id: 's2', name: '李大同', company: '範例科技', department: '研發部', title: '工程師', email: 'datong.li@example.com',
+      phone: '02-1234-5678 分機 12', mobile: '', address: '新竹市範例一路 20 號', uploader: '小B', createdAt: '2026-10-21', notes: [] },
+    { id: 's3', name: '黃淑芬', company: '範例醫學中心', department: '採購組', title: '採購專員', email: 'shufen.huang@example.com',
+      phone: '02-1234-5678 分機 13', mobile: '0900-000-013', address: '台中市範例大道 2 號', uploader: '小A', createdAt: '2026-11-02', notes: [] },
+    { id: 's4', name: '吳建宏', company: '範例科技', department: '產品部', title: '產品經理', email: 'jianhong.wu@example.com',
+      phone: '02-1234-5678 分機 14', mobile: '0900-000-014', address: '新竹市範例一路 20 號', uploader: '小C', createdAt: '2026-11-12',
+      notes: [{ text: '已離職，改找李大同', author: '小B', time: '2026-11-28' }] },
+    { id: 's5', name: '周怡君', company: '範例公司', department: '管理部', title: '行政主任', email: 'yijun.zhou@example.com',
+      phone: '02-1234-5678 分機 15', mobile: '', address: '台北市範例路 10 號', uploader: '小C', createdAt: '2026-11-20', notes: [] }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function today() { var d = new Date(); function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+
+  /* ---------- 資料：只放在這台瀏覽器 ---------- */
+  var contacts;
+  function load() {
+    try { var raw = localStorage.getItem(KEY); if (raw) { var a = JSON.parse(raw); if (Array.isArray(a)) return a; } } catch (e) {}
+    return clone(SEED);
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(contacts)); } catch (e) {} }
+  contacts = load();
+
+  function findSame(card) {
+    return contacts.filter(function (c) { return (card.email && c.email === card.email) || (c.name === card.name && c.company === card.company); })[0];
+  }
+  function setNote(c, text, author) {
+    c.notes = (c.notes || []).filter(function (n) { return n.author !== author; });
+    c.notes.unshift({ text: text, author: author, time: today() });
+    save();
+  }
+
+  /* ---------- 名片庫（右邊） ---------- */
+  var openId = '', noteFormId = '', newIds = {};
+  function matches(c, q) {
+    if (!q) return true;
+    var hay = [c.name, c.company, c.department, c.title, c.email, c.phone, c.mobile, c.address, c.uploader]
+      .concat((c.notes || []).map(function (n) { return n.text; })).join(' ').toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function renderLib() {
+    var q = $('q').value.trim();
+    var list = contacts.filter(function (c) { return matches(c, q); });
+    $('count').textContent = q ? ('找到 ' + list.length + ' 筆（全部 ' + contacts.length + ' 筆）') : ('全部 ' + contacts.length + ' 筆，新的在最上面');
+    var box = $('results'); box.textContent = '';
+    if (!list.length) { box.appendChild(el('div', 'empty', '找不到符合的名片。換個字試試，例如只打公司的兩個字。')); return; }
+    list.forEach(function (c) {
+      var item = el('div', 'item'); item.id = 'item-' + c.id;
+      var head = el('button', 'item-head'); head.type = 'button'; head.setAttribute('aria-expanded', openId === c.id ? 'true' : 'false');
+      var who = el('span', 'who');
+      who.appendChild(el('b', '', c.name));
+      if (c.notes && c.notes.length) who.appendChild(el('span', 'ntag', '〔' + c.notes[0].text + '〕'));
+      if (newIds[c.id]) who.appendChild(el('span', 'newtag', '剛存的'));
+      who.appendChild(el('span', 'sub', [c.company, c.title].filter(Boolean).join('｜')));
+      head.appendChild(who);
+      head.appendChild(el('span', 'arrow', openId === c.id ? '收起 ▲' : '看詳細 ▼'));
+      head.onclick = function () { openId = openId === c.id ? '' : c.id; noteFormId = ''; renderLib(); };
+      item.appendChild(head);
+      if (openId === c.id) item.appendChild(detail(c));
+      box.appendChild(item);
+    });
+  }
+  function detail(c) {
+    var d = el('div', 'detail'), dl = el('dl');
+    FIELDS.forEach(function (f) { if (c[f[0]]) { dl.appendChild(el('dt', '', f[1])); dl.appendChild(el('dd', '', c[f[0]])); } });
+    dl.appendChild(el('dt', '', '誰存的')); dl.appendChild(el('dd', '', c.uploader + '，' + c.createdAt));
+    d.appendChild(dl);
+    if (c.notes && c.notes.length) {
+      d.appendChild(el('div', 'nlist', c.notes.map(function (n) { return '📝 ' + n.text + '（' + n.author + ' ' + n.time.slice(5).replace('-', '/') + '）'; }).join('\n')));
+    }
+    var acts = el('div', 'acts');
+    var nb = el('button', 'btn', '📝 備註'); nb.type = 'button';
+    nb.onclick = function () { noteFormId = noteFormId === c.id ? '' : c.id; renderLib(); };
+    var cp = el('button', 'btn', '複製資料'); cp.type = 'button';
+    cp.onclick = function () {
+      var text = [c.name].concat(FIELDS.map(function (f) { return c[f[0]] ? f[1] + '：' + c[f[0]] : ''; })).filter(Boolean).join('\n');
+      var done = function () { cp.textContent = '已複製'; setTimeout(function () { cp.textContent = '複製資料'; }, 1500); };
+      try { navigator.clipboard.writeText(text).then(done, done); } catch (e) { done(); }
+    };
+    acts.appendChild(nb); acts.appendChild(cp); d.appendChild(acts);
+    if (noteFormId === c.id) d.appendChild(noteForm(c));
+    return d;
+  }
+  function noteForm(c) {
+    var f = el('div', 'nform');
+    f.appendChild(el('div', 'lb', '給「' + c.name + '」的備註，所有同事都看得到：'));
+    var chips = el('div', 'chips');
+    var inp = el('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = '例如：已離職、改到 OO 公司、改找王經理'; inp.setAttribute('aria-label', '備註內容');
+    NOTE_QUICK.forEach(function (t) { var b = el('button', 'chip', t); b.type = 'button'; b.onclick = function () { inp.value = t; inp.focus(); }; chips.appendChild(b); });
+    f.appendChild(chips); f.appendChild(inp);
+    var row = el('div', 'acts');
+    var ok = el('button', 'btn primary', '儲存備註'); ok.type = 'button';
+    var no = el('button', 'btn', '取消'); no.type = 'button';
+    function send() { var t = inp.value.trim(); if (!t) { inp.focus(); return; } setNote(c, t, ME); noteFormId = ''; renderLib(); flash(c.id, false); }
+    ok.onclick = send; no.onclick = function () { noteFormId = ''; renderLib(); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+    row.appendChild(ok); row.appendChild(no); f.appendChild(row);
+    return f;
+  }
+  function flash(id, scroll) {
+    var it = $('item-' + id); if (!it) return;
+    it.classList.add('flash');
+    if (scroll && it.scrollIntoView && window.matchMedia('(min-width: 861px)').matches) it.scrollIntoView({ block: 'nearest' });
+    setTimeout(function () { var x = $('item-' + id); if (x) x.classList.remove('flash'); }, 2600);
+  }
+  $('q').addEventListener('input', renderLib);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') renderLib(); });
+  $('searchBtn').onclick = renderLib;
+
+  /* ---------- 聊天（左邊） ---------- */
+  var chat = $('chat'), busy = false, noteTarget = null;
+  function scrollDown() { chat.scrollTop = chat.scrollHeight; }
+  function row(side) {
+    var r = el('div', 'msg ' + side);
+    if (side === 'bot') r.appendChild(el('div', 'avatar', '📇'));
+    chat.appendChild(r); return r;
+  }
+  function botText(text) { var r = row('bot'); r.appendChild(el('div', 'bubble', text)); scrollDown(); return r; }
+  function meText(text) { var r = row('me'); r.appendChild(el('div', 'bubble', text)); scrollDown(); return r; }
+  function setQuick(labels, handler) {
+    var q = $('quick'); q.textContent = '';
+    (labels || []).forEach(function (t) { var b = el('button', '', t); b.type = 'button'; b.onclick = function () { handler(t); }; q.appendChild(b); });
+    scrollDown();
+  }
+  function cardEl(card, big) {
+    var c = el('div', 'bcard ' + card.style + (big ? ' big' : ''));
+    var t = el('div', 't');
+    t.appendChild(el('span', 'n', card.name));
+    t.appendChild(el('span', 'c', card.company + (big ? '　' + card.title : '')));
+    t.appendChild(el('span', 'more', card.phone + '\n' + card.email));
+    t.lastChild.style.whiteSpace = 'pre';
+    c.appendChild(t); return c;
+  }
+  function setBusy(b) {
+    busy = b;
+    Array.prototype.forEach.call(document.querySelectorAll('.pick'), function (x) { x.disabled = b; });
+  }
+
+  function shoot(i) {
+    if (busy) return;
+    setBusy(true); noteTarget = null; setQuick([]); $('chatInput').placeholder = '輸入姓名或公司找人';
+    var r = row('me'); var b = el('div', 'bubble photo'); b.appendChild(cardEl(DESK[i], true)); r.appendChild(b); scrollDown();
+    var t = row('bot'); var tb = el('div', 'bubble typing', '辨識中…');
+    tb.appendChild(el('i')); tb.appendChild(el('i')); tb.appendChild(el('i')); t.appendChild(tb); scrollDown();
+    setTimeout(function () {
+      chat.removeChild(t);
+      var card = clone(DESK[i]); delete card.style;
+      resultCard({ card: card, done: false, editing: false, note: '' });
+      setBusy(false);
+    }, 1200);
+  }
+
+  /* 辨識結果卡片：存／修改／取消；已經見過的人改成 更新舊資料／另存新筆 */
+  function resultCard(st) {
+    var r = row('bot'); var box = el('div', 'flex'); r.appendChild(box);
+    function draw() {
+      box.textContent = '';
+      var same = findSame(st.card);
+      var body = el('div', 'fbody');
+      if (st.note) body.appendChild(el('div', 'fnote', st.note));
+      body.appendChild(el('div', 'fname', st.card.name || '（沒有辨識到姓名）'));
+      var inputs = {};
+      (st.editing ? [['name', '姓名']].concat(FIELDS) : FIELDS).forEach(function (f) {
+        if (!st.editing && !st.card[f[0]]) return;
+        var fr = el('div', 'frow'); fr.appendChild(el('span', 'k', f[1]));
+        if (st.editing) {
+          var v = el('span', 'v'), inp = el('input'); inp.type = 'text'; inp.value = st.card[f[0]] || ''; inp.maxLength = 60; inp.setAttribute('aria-label', f[1]);
+          inputs[f[0]] = inp; v.appendChild(inp); fr.appendChild(v);
+        } else fr.appendChild(el('span', 'v', st.card[f[0]]));
+        body.appendChild(fr);
+      });
+      if (same && !st.editing && !st.done) {
+        var w = el('div', 'fwarn'); w.appendChild(el('b', '', '⚠️ 這個人可能已經見過'));
+        w.appendChild(document.createTextNode('• ' + same.name + '｜' + same.company + '\n  ' + same.uploader + '，' + same.createdAt));
+        w.style.whiteSpace = 'pre-wrap'; body.appendChild(w);
+      }
+      if (!st.editing) body.appendChild(el('div', 'fhint', '有錯：按「修改」直接改字。沒錯就按「' + (same ? '更新舊資料' : '存') + '」。'));
+      box.appendChild(body);
+
+      var foot = el('div', 'ffoot');
+      function btn(label, primary, fn) {
+        var b = el('button', 'fbtn' + (primary ? ' primary' : ''), label); b.type = 'button'; b.disabled = st.done; b.onclick = fn; return b;
+      }
+      if (st.editing) {
+        foot.appendChild(btn('改好了', true, function () {
+          Object.keys(inputs).forEach(function (k) { st.card[k] = inputs[k].value.trim(); });
+          st.editing = false; st.note = '已修改。'; draw(); scrollDown();
+        }));
+      } else {
+        if (same) {
+          foot.appendChild(btn('更新舊資料', true, function () { finish('upd', same); }));
+          foot.appendChild(btn('另存新筆', false, function () { finish('new'); }));
+        } else foot.appendChild(btn('存', true, function () { finish('save'); }));
+        var r2 = el('div', 'r');
+        r2.appendChild(btn('修改', false, function () { st.editing = true; draw(); scrollDown(); }));
+        r2.appendChild(btn('取消', false, function () { st.done = true; draw(); botText('已取消這張名片。'); }));
+        foot.appendChild(r2);
+      }
+      box.appendChild(foot);
+    }
+    function finish(mode, same) {
+      if (!String(st.card.name || '').trim()) { botText('名片上找不到姓名，請按修改補上'); return; }
+      st.done = true; draw();
+      var c, head;
+      if (mode === 'upd') {
+        c = same; Object.keys(st.card).forEach(function (k) { c[k] = st.card[k]; });
+        contacts = [c].concat(contacts.filter(function (x) { return x !== c; }));
+        head = '已更新舊資料，沒有重複新增。';
+      } else {
+        c = clone(st.card); c.id = 'n' + Date.now(); c.uploader = ME; c.createdAt = today(); c.notes = [];
+        contacts.unshift(c); head = '已存入資料庫。';
+      }
+      newIds[c.id] = true; save();
+      $('q').value = ''; openId = ''; noteFormId = ''; renderLib(); flash(c.id, true);
+      botText(head + '\n名片庫多了一筆（電腦在右邊，手機往下滑）。');
+      savedCard(c);
+    }
+    draw(); scrollDown();
+  }
+
+  /* 存好的名片小卡，上面有「📝 備註」按鈕 */
+  function savedCard(c) {
+    var r = row('bot'); var box = el('div', 'flex'); r.appendChild(box);
+    var body = el('div', 'fbody');
+    body.appendChild(el('div', 'fname', c.name));
+    body.appendChild(el('div', 'fnote', [c.company, c.title].filter(Boolean).join('｜')));
+    box.appendChild(body);
+    var foot = el('div', 'ffoot');
+    var b = el('button', 'fbtn', '📝 備註（離職等）'); b.type = 'button';
+    b.onclick = function () { meText('幫「' + c.name + '」加備註'); askNote(c); };
+    foot.appendChild(b); box.appendChild(foot); scrollDown();
+  }
+  function askNote(c) {
+    noteTarget = c.id;
+    var mine = (c.notes || []).filter(function (n) { return n.author === ME; })[0];
+    botText('要給「' + c.name + '」加什麼備註？\n直接輸入，或點下方按鈕。例如：已離職、改到 OO 公司、改找 王經理。\n所有同事搜尋到他時，名字旁邊都會看到。' +
+      (mine ? '\n\n你之前寫的：' + mine.text + '（再輸入一次會更新）' : ''));
+    $('chatInput').placeholder = '輸入備註，例如：已離職';
+    setQuick(NOTE_QUICK.concat(['取消']), onUserText);
+  }
+  function onUserText(text) {
+    text = String(text || '').trim(); if (!text) return;
+    meText(text); setQuick([]);
+    if (noteTarget) {
+      var c = contacts.filter(function (x) { return x.id === noteTarget; })[0];
+      noteTarget = null; $('chatInput').placeholder = '輸入姓名或公司找人';
+      if (text === '取消' || !c) { botText('好的，沒有加備註。'); return; }
+      setNote(c, text, ME); renderLib(); flash(c.id, true);
+      botText('已加上備註：' + c.name + '〔' + text + '〕\n同事搜尋到他時，名字旁邊會顯示。要修改：再按一次卡片上的「📝 備註」。');
+      return;
+    }
+    /* 其他文字一律當成找人 */
+    var hit = contacts.filter(function (c) { return matches(c, text); });
+    if (!hit.length) { botText('找不到「' + text + '」。換個字試試，例如只打公司的兩個字。'); return; }
+    botText('找到 ' + hit.length + ' 筆：\n' + hit.slice(0, 5).map(function (c, i) {
+      return (i + 1) + '. ' + c.name + (c.notes && c.notes.length ? '〔' + c.notes[0].text + '〕' : '') + '｜' + c.company + '\n   ' + (c.mobile || c.phone);
+    }).join('\n'));
+  }
+  $('sendForm').addEventListener('submit', function (e) { e.preventDefault(); var v = $('chatInput').value; $('chatInput').value = ''; onUserText(v); });
+
+  function startChat() {
+    chat.textContent = ''; setQuick([]); noteTarget = null;
+    botText('歡迎使用名片小幫手 👋\n\n拍名片就會自動辨識、存進全公司共用的資料庫，還會告訴你「這個人同事是不是已經見過」。\n\n點下面任一張名片的「拍這張」試試看。');
+  }
+  DESK.forEach(function (card, i) {
+    var b = el('button', 'pick'); b.type = 'button'; b.setAttribute('aria-label', '拍 ' + card.name + ' 的名片');
+    b.appendChild(cardEl(card, false)); b.appendChild(el('span', 'go', '📷 拍這張'));
+    b.onclick = function () { shoot(i); };
+    $('tray').appendChild(b);
+  });
+  $('resetBtn').onclick = function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    contacts = clone(SEED); newIds = {}; openId = ''; noteFormId = ''; $('q').value = '';
+    renderLib(); startChat();
+  };
+
+  renderLib(); startChat();
+})();
+</script>
+
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,'Noto Sans TC',sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:260px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:190px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>示範版：資料都是虛構的，不會連到任何外部服務。</span>
+<a href="../">回首頁</a>
+<button type="button" aria-label="關閉示範版提示" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+</body>
+</html>

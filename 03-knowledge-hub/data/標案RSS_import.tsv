@@ -1,0 +1,12 @@
+頻道名稱 (僅供辨識)	RSS 連結 (必填)	產品標籤 (如 產品A)	狀態 (填寫 停用)
+標案｜產品A關鍵字1	https://bidscan.tw/api/rss?q=產品A關鍵字1	產品A
+標案｜產品A關鍵字2	https://bidscan.tw/api/rss?q=產品A關鍵字2	產品A
+標案｜產品B關鍵字1	https://bidscan.tw/api/rss?q=產品B關鍵字1	產品B
+標案｜產品B關鍵字2	https://bidscan.tw/api/rss?q=產品B關鍵字2	產品B
+標案｜產品C關鍵字1	https://bidscan.tw/api/rss?q=產品C關鍵字1	產品C
+標案｜產品D關鍵字1	https://bidscan.tw/api/rss?q=產品D關鍵字1	產品D
+標案｜產品E關鍵字1	https://bidscan.tw/api/rss?q=產品E關鍵字1	產品E
+標案｜產品F關鍵字1	https://bidscan.tw/api/rss?q=產品F關鍵字1	產品F
+標案｜基因檢測(量大_選開)	https://bidscan.tw/api/rss?q=基因檢測	市場情報	停用
+標案｜分子診斷(量大_選開)	https://bidscan.tw/api/rss?q=分子診斷	市場情報	停用
+標案｜精準醫療(量大_選開)	https://bidscan.tw/api/rss?q=精準醫療	市場情報	停用

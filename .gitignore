@@ -1,0 +1,34 @@
+# 金鑰與本機設定：絕不進版控
+.env
+.env.*
+*.key
+*.pem
+credentials*.json
+client_secret*.json
+token*.json
+.clasp.json
+.clasprc.json
+.claude/
+.vscode/
+.idea/
+
+# 真實資料：絕不進版控
+*.xlsx
+*.xls
+*.csv
+*.docx
+*.zip
+*.mp4
+!docs/videos/*.mp4
+*.wav
+班表*
+實際班表/
+*_backup*/
+backup/
+
+# 系統雜檔
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini

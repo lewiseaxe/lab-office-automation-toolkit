@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>示範版｜雲端資料夾整理</title>
+<meta name="description" content="用一張規則表整理雲端資料夾的示範：先預覽、確認才執行、搬錯可以復原。資料全部是虛構的。">
+<style>
+  /* 三個主色：深藍（重點、按鈕）、墨灰（文字）、米白（底色）；淺色一律由深藍調淡 */
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.7 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 96px; }
+  a { color: var(--blue); }
+  .back { display: inline-block; font-size: 14px; margin: 0 0 14px; }
+  h1 { font-size: 28px; line-height: 1.35; margin: 0 0 8px; }
+  .lead { font-size: 17px; color: var(--ink-soft); margin: 0 0 24px; max-width: 46em; }
+
+  .cols { display: grid; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .panel { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; padding: 16px; min-width: 0; }
+  .panel h2 { font-size: 17px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+  .hint { font-size: 14px; color: var(--ink-soft); margin: 0 0 12px; }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn { padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; border: 1px solid var(--blue); background: #fff; color: var(--blue); }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn:focus-visible, .linkbtn:focus-visible, .folder:focus-visible, .del:focus-visible,
+  input:focus-visible, select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--blue); font-size: 14px; text-decoration: underline; }
+
+  /* 資料夾樹 */
+  .chip { display: inline-block; background: var(--blue-tint); color: var(--blue); font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; margin: 0 0 10px; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul { padding-left: 18px; border-left: 1px solid var(--blue-tint); margin-left: 9px; }
+  .folder { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font-size: 15px; font-weight: 600; }
+  .folder:hover { background: var(--blue-tint); }
+  .folder .tw { flex: none; width: 12px; font-size: 11px; color: var(--ink-soft); }
+  .folder .cnt { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+  .file { display: flex; gap: 6px; padding: 3px 6px; font-size: 14px; border-radius: 6px; overflow-wrap: anywhere; }
+  .file.shortcut { color: var(--blue); }
+  .file .ico { flex: none; }
+  .empty { font-size: 13px; color: var(--ink-soft); padding: 2px 6px; }
+  .leave { animation: leave .3s ease forwards; }
+  .arrive { animation: arrive .7s ease both; }
+  @keyframes leave { to { opacity: 0; transform: translateX(12px); } }
+  @keyframes arrive { from { opacity: 0; transform: translateX(-12px); background: var(--blue-tint); } 60% { opacity: 1; transform: none; background: var(--blue-tint); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .leave, .arrive { animation: none; } }
+
+  /* 規則表 */
+  .rules-head, .rule { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, .95fr) minmax(0, 1.2fr) 28px; gap: 6px; align-items: center; }
+  .rules-head { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: var(--blue-tint); border-radius: 8px; padding: 6px 8px; }
+  .rule { padding: 6px 8px; border-bottom: 1px solid var(--blue-tint); }
+  .rule label { display: block; min-width: 0; }
+  .cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  input[type=text], select { width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1px solid #c3d3e3; border-radius: 6px; padding: 6px 6px; height: 36px; }
+  .del { width: 28px; height: 28px; border: 0; background: none; border-radius: 6px; color: var(--ink-soft); font-size: 15px; }
+  .del:hover { background: var(--blue-tint); color: var(--blue); }
+  .rules-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .small { font-size: 13px; color: var(--ink-soft); margin: 10px 0 0; }
+
+  /* 預覽與紀錄 */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+  .status { font-size: 14px; background: var(--blue-tint); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }
+  .plan { list-style: none; margin: 0; padding: 0; }
+  .plan li { border-bottom: 1px solid var(--blue-tint); }
+  .plan label { display: flex; gap: 10px; padding: 8px 4px; cursor: pointer; align-items: flex-start; }
+  .plan input { flex: none; width: 18px; height: 18px; margin-top: 4px; accent-color: var(--blue); }
+  .plan .nm { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+  .plan .act { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .plan .act b { color: var(--blue); font-weight: 600; }
+  .plan li.off .nm, .plan li.off .act { opacity: .45; text-decoration: line-through; }
+  .plan li.noop label { cursor: default; }
+  .plan li.noop .nm { color: var(--ink-soft); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  .skip { font-size: 13px; color: var(--ink-soft); margin: 0; padding-left: 18px; }
+  .log { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .log li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--blue-tint); overflow-wrap: anywhere; }
+  .log .t { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .log .st { color: var(--blue); font-weight: 600; white-space: nowrap; }
+  .log li.undone .st { color: var(--ink-soft); }
+
+  /* 對照 */
+  .compare { margin-top: 36px; }
+  .compare h2 { font-size: 22px; margin: 0 0 6px; }
+  .compare > p { color: var(--ink-soft); margin: 0 0 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .two .panel h3 { margin: 0 0 6px; font-size: 17px; }
+  .two ul { margin: 0; padding-left: 20px; }
+  .note { font-size: 14px; color: var(--ink-soft); background: #fff; border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 16px; }
+
+  @media (max-width: 1000px) {
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    main { padding-top: 24px; }
+    h1 { font-size: 24px; }
+    .lead { font-size: 16px; }
+    .two { grid-template-columns: 1fr; }
+    .rules-head { display: none; }
+    .rule { grid-template-columns: minmax(0, 1fr) 28px; align-items: start; padding: 10px 0; }
+    .rule label { grid-column: 1; display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px; }
+    .rule .del { grid-column: 2; grid-row: 1; }
+    .cap { position: static; width: auto; height: auto; clip: auto; font-size: 13px; color: var(--ink-soft); }
+    input[type=text], select { font-size: 16px; height: 40px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← 回示範網站首頁</a>
+  <h1>🗂 雲端資料夾整理</h1>
+  <p class="lead">這是「用一張規則表整理雲端資料夾」的示範。先看看亂亂的資料夾，改一改規則，再按「預覽」→「執行」；搬錯了按「復原」就回到原樣。</p>
+
+  <div class="cols">
+    <section class="panel" id="treePanel" aria-labelledby="h-tree">
+      <h2 id="h-tree"><span class="num">1</span>現在的雲端資料夾</h2>
+      <p class="hint">點資料夾可以打開或收起來。</p>
+      <div class="chip" id="chip"></div>
+      <ul class="tree" id="tree"></ul>
+      <p class="small"><button class="linkbtn" id="resetBtn" type="button">全部重來（回到一開始的亂資料夾）</button></p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-rules">
+      <h2 id="h-rules"><span class="num">2</span>規則表</h2>
+      <p class="hint">檔名裡有這個字，就照這一列處理。從上往下比對，先符合的先用。</p>
+      <div class="rules-head" aria-hidden="true"><span>檔名包含</span><span>搬到資料夾</span><span>另建捷徑到</span><span></span></div>
+      <div id="rules"></div>
+      <div class="rules-foot">
+        <button class="btn" id="addRule" type="button">＋ 新增一條規則</button>
+      </div>
+      <p class="small">試試看：新增一條「截圖」→ 搬到「5_圖片與其他」，再按預覽。<br>捷徑是「另一個入口」：檔案只有一份，但從兩個資料夾都找得到。</p>
+    </section>
+
+    <section class="panel" aria-labelledby="h-run">
+      <h2 id="h-run"><span class="num">3</span>預覽與執行</h2>
+      <p class="hint">預覽只是列出建議，不會動到檔案。不想搬的可以取消打勾。</p>
+      <div class="bar">
+        <button class="btn primary" id="previewBtn" type="button">預覽</button>
+        <button class="btn" id="runBtn" type="button" disabled>執行</button>
+        <button class="btn" id="undoBtn" type="button" disabled>復原</button>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <div id="planWrap"></div>
+      <h3>執行紀錄</h3>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+
+  <section class="compare" aria-labelledby="h-cmp">
+    <h2 id="h-cmp">程式版還是交給 AI？</h2>
+    <p>兩種都可以，看檔案敏不敏感。</p>
+    <div class="two">
+      <div class="panel">
+        <h3>直接交給 AI 助理</h3>
+        <ul>
+          <li>一般的整理這樣最快，用講的就好。</li>
+          <li>不用寫規則表，AI 自己看檔名判斷。</li>
+          <li>要先把雲端硬碟的權限開給 AI。</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>用程式版（這一頁示範的）</h3>
+        <ul>
+          <li>檔案權限一直留在自己的 Google 帳號。</li>
+          <li>照你定的規則走，每一步先預覽、可以復原。</li>
+          <li>檔案比較敏感，或公司規定不能交給外部工具時用。</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">這一頁的資料夾和檔名都是虛構的，沒有連到任何雲端硬碟。真實版是一張 Google 試算表加上 Apps Script：對照規則寫在程式裡的對照表，整理建議會列在試算表裡讓你勾選採用，執行紀錄也留在試算表裡。</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'demo_drive_organizer_v1';
+  var ROOT = '';
+  var ROOT_NAME = '我的雲端硬碟';
+  var FOLDERS = ['下載', '未分類', '1_會議紀錄', '2_報價單', '3_儀器文件', '4_訓練紀錄', '5_圖片與其他', '客戶_範例公司'];
+  var WATCH = [ROOT, '下載', '未分類']; // 只檢查這些地方散落的檔案
+
+  function initial() {
+    var names = [
+      [ROOT, '會議紀錄_1029.docx'], [ROOT, '午餐訂購單.xlsx'],
+      ['下載', '會議紀錄_1105.docx'], ['下載', '報價單_範例公司.xlsx'], ['下載', '儀器保養紀錄.pdf'],
+      ['下載', '未命名文件(3).docx'], ['下載', '截圖_1112.png'],
+      ['未分類', '員工訓練簽到表.xlsx'], ['未分類', '會議紀錄_1112_小A整理.docx'],
+      ['未分類', '儀器校正報告_離心機.pdf'], ['未分類', '報價單_範例公司_v2.xlsx'],
+      ['未分類', '新人訓練教材.pptx'], ['未分類', '週會議程草稿_小B.docx']
+    ];
+    return {
+      files: names.map(function (n, i) { return { id: 'f' + (i + 1), folder: n[0], name: n[1] }; }),
+      shortcuts: [],
+      rules: [
+        { id: 1, kw: '會議紀錄', move: '1_會議紀錄', sc: '' },
+        { id: 2, kw: '報價單', move: '2_報價單', sc: '客戶_範例公司' },
+        { id: 3, kw: '儀器', move: '3_儀器文件', sc: '' },
+        { id: 4, kw: '訓練', move: '4_訓練紀錄', sc: '' }
+      ],
+      nextId: 5, log: [], undo: null
+    };
+  }
+
+  var S = load();
+  var plan = null;                    // 預覽結果（不存檔）
+  var open = { '下載': true, '未分類': true };
+  var busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.files) && Array.isArray(s.rules)) return s;
+    } catch (e) {}
+    return initial();
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    for (var k in (attrs || {})) {
+      if (k === 'text') n.textContent = attrs[k];
+      else if (k === 'class') n.className = attrs[k];
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] === true) n.setAttribute(k, '');
+      else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function label(folder) { return folder === ROOT ? ROOT_NAME + '（最外層）' : folder; }
+  function now() { var d = new Date(); function p(x) { return (x < 10 ? '0' : '') + x; } return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function fileById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
+
+  /* ---------- 資料夾樹 ---------- */
+  function itemsIn(folder) {
+    var out = S.files.filter(function (f) { return f.folder === folder; }).map(function (f) {
+      return el('li', { class: 'file', 'data-id': f.id }, [el('span', { class: 'ico', 'aria-hidden': 'true', text: '📄' }), el('span', { text: f.name })]);
+    });
+    S.shortcuts.filter(function (s) { return s.folder === folder; }).forEach(function (s) {
+      var f = fileById(s.fileId);
+      out.push(el('li', { class: 'file shortcut', 'data-id': s.id }, [el('span', { class: 'ico', 'aria-hidden': 'true', text: '↗' }), el('span', { text: (f ? f.name : '') + '（捷徑）' })]));
+    });
+    return out;
+  }
+  function renderTree(arrived) {
+    var tree = $('tree'); tree.textContent = '';
+    var rootKids = el('ul');
+    FOLDERS.forEach(function (name) {
+      var items = itemsIn(name), isOpen = !!open[name];
+      var btn = el('button', { class: 'folder', type: 'button', 'aria-expanded': String(isOpen), 'data-folder': name,
+        onclick: function () { open[name] = !open[name]; renderTree(); } },
+        [el('span', { class: 'tw', 'aria-hidden': 'true', text: isOpen ? '▼' : '▶' }), el('span', { 'aria-hidden': 'true', text: isOpen ? '📂' : '📁' }),
+         el('span', { text: name }), el('span', { class: 'cnt', text: items.length + ' 個' })]);
+      var li = el('li', null, [btn]);
+      if (isOpen) li.appendChild(el('ul', null, items.length ? items : [el('li', { class: 'empty', text: '（空的）' })]));
+      rootKids.appendChild(li);
+    });
+    itemsIn(ROOT).forEach(function (n) { rootKids.appendChild(n); });
+    tree.appendChild(el('li', null, [el('div', { class: 'folder', style: 'cursor:default' }, [el('span', { 'aria-hidden': 'true', text: '☁️' }), el('span', { text: ROOT_NAME })]), rootKids]));
+
+    if (arrived) arrived.forEach(function (id, i) {
+      var n = tree.querySelector('[data-id="' + id + '"]');
+      if (n) { n.classList.add('arrive'); n.style.animationDelay = (i * 70) + 'ms'; }
+    });
+    var loose = S.files.filter(function (f) { return WATCH.indexOf(f.folder) >= 0; }).length;
+    $('chip').textContent = loose ? '還沒歸位的檔案：' + loose + ' 個' : '全部歸位了';
+  }
+
+  /* ---------- 規則表 ---------- */
+  function folderSelect(value, emptyText, cap, onchange) {
+    var sel = el('select', { 'aria-label': cap, onchange: function () { onchange(sel.value); } },
+      [el('option', { value: '', text: emptyText })].concat(FOLDERS.filter(function (f) { return WATCH.indexOf(f) < 0; }).map(function (f) { return el('option', { value: f, text: f }); })));
+    sel.value = value;
+    return sel;
+  }
+  function renderRules() {
+    var box = $('rules'); box.textContent = '';
+    if (!S.rules.length) box.appendChild(el('p', { class: 'empty', text: '目前沒有規則。按下面的按鈕新增一條。' }));
+    S.rules.forEach(function (r, idx) {
+      var inp = el('input', { type: 'text', value: r.kw, placeholder: '例如：截圖', maxlength: '20', 'aria-label': '第 ' + (idx + 1) + ' 條：檔名包含',
+        oninput: function () { r.kw = inp.value; changed(); } });
+      box.appendChild(el('div', { class: 'rule', 'data-rule': r.id }, [
+        el('label', null, [el('span', { class: 'cap', text: '檔名包含' }), inp]),
+        el('label', null, [el('span', { class: 'cap', text: '搬到資料夾' }), folderSelect(r.move, '（不搬）', '搬到資料夾', function (v) { r.move = v; changed(); })]),
+        el('label', null, [el('span', { class: 'cap', text: '另建捷徑到' }), folderSelect(r.sc, '（不建）', '另建捷徑到', function (v) { r.sc = v; changed(); })]),
+        el('button', { class: 'del', type: 'button', title: '刪掉這條規則', 'aria-label': '刪掉第 ' + (idx + 1) + ' 條規則', text: '✕',
+          onclick: function () { S.rules = S.rules.filter(function (x) { return x !== r; }); renderRules(); changed(); } })
+      ]));
+    });
+  }
+  function changed() {
+    save();
+    if (plan) { plan = null; setStatus('規則改了，請再按一次「預覽」。'); }
+    renderPlan();
+  }
+
+  /* ---------- 預覽 ---------- */
+  function hasShortcut(f, folder) {
+    return S.shortcuts.some(function (s) {
+      if (s.folder !== folder) return false;
+      var t = fileById(s.fileId);
+      return s.fileId === f.id || (t && t.name === f.name);
+    });
+  }
+  function buildPlan() {
+    var todo = [], skipped = [];
+    S.files.forEach(function (f) {
+      if (WATCH.indexOf(f.folder) < 0) return;
+      var rule = null, lower = f.name.toLowerCase();
+      for (var i = 0; i < S.rules.length; i++) {
+        var kw = (S.rules[i].kw || '').trim().toLowerCase();
+        if (kw && (S.rules[i].move || S.rules[i].sc) && lower.indexOf(kw) >= 0) { rule = S.rules[i]; break; }
+      }
+      if (!rule) { skipped.push(f); return; }
+      var sc = rule.sc || null, had = !!sc && hasShortcut(f, sc);   // 目標資料夾已經有同名捷徑就不再建
+      if (had) sc = null;
+      var noop = !rule.move && !sc;                                // 沒有東西要做，只在預覽列說明
+      todo.push({ fileId: f.id, name: f.name, from: f.folder, to: rule.move || null, sc: sc, had: had ? rule.sc : null, noop: noop, kw: rule.kw.trim(), on: !noop });
+    });
+    return { todo: todo, skipped: skipped };
+  }
+  function renderPlan() {
+    var wrap = $('planWrap'); wrap.textContent = '';
+    var checked = plan ? plan.todo.filter(function (p) { return p.on; }).length : 0;
+    $('runBtn').disabled = busy || !checked;
+    $('undoBtn').disabled = busy || !S.undo;
+    if (!plan) return;
+    if (plan.todo.length) {
+      var ul = el('ul', { class: 'plan', id: 'plan' });
+      plan.todo.forEach(function (p) {
+        var cb = el('input', { type: 'checkbox', checked: p.on, disabled: !!p.noop, onchange: function () { p.on = cb.checked; renderPlan(); countStatus(); } });
+        var act = el('div', { class: 'act' }, [label(p.from) + ' → ']);
+        act.appendChild(el('b', { text: p.to || '留在原地' }));
+        if (p.sc) { act.appendChild(document.createTextNode('　＋捷徑：')); act.appendChild(el('b', { text: p.sc })); }
+        if (p.had) act.appendChild(document.createTextNode('　' + p.had + ' 已經有捷徑，略過'));
+        act.appendChild(document.createTextNode('（因為檔名有「' + p.kw + '」）'));
+        ul.appendChild(el('li', { class: p.noop ? 'noop' : (p.on ? '' : 'off') }, [el('label', null, [cb, el('div', null, [el('div', { class: 'nm', text: p.name }), act])])]));
+      });
+      wrap.appendChild(ul);
+    }
+    if (plan.skipped.length) {
+      wrap.appendChild(el('h3', { text: '沒有符合的規則，留在原地（' + plan.skipped.length + ' 個）' }));
+      wrap.appendChild(el('ul', { class: 'skip' }, plan.skipped.map(function (f) { return el('li', { text: f.name }); })));
+    }
+  }
+  function countStatus() {
+    var on = plan.todo.filter(function (p) { return p.on; });
+    var sc = on.filter(function (p) { return p.sc; }).length, mv = on.filter(function (p) { return p.to; }).length;
+    if (!plan.todo.length) return setStatus('沒有檔案符合規則。可以新增或修改規則再預覽一次。');
+    if (plan.todo.every(function (p) { return p.noop; })) return setStatus('預覽：沒有要做的事。符合規則的檔案在目標資料夾已經有捷徑，不會重複建。');
+    setStatus('預覽：會搬 ' + mv + ' 個檔案、建 ' + sc + ' 個捷徑。還沒動到任何檔案，確認後再按「執行」。');
+  }
+  function setStatus(t) { $('status').textContent = t; }
+
+  /* ---------- 執行／復原 ---------- */
+  function run() {
+    if (busy || !plan) return;
+    var on = plan.todo.filter(function (p) { return p.on && !p.noop; });
+    if (!on.length) return;
+    busy = true; renderPlan();
+    var tree = $('tree');
+    on.forEach(function (p) { if (p.to) { var n = tree.querySelector('[data-id="' + p.fileId + '"]'); if (n) n.classList.add('leave'); } });
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(function () {
+      S.undo = { files: JSON.parse(JSON.stringify(S.files)), shortcuts: JSON.parse(JSON.stringify(S.shortcuts)) };
+      S.log.forEach(function (l) { l.last = false; });
+      var arrived = [], t = now(), entries = [];
+      on.forEach(function (p) {
+        var f = fileById(p.fileId);
+        if (p.to) { f.folder = p.to; open[p.to] = true; arrived.push(f.id); entries.push({ t: t, name: p.name, what: label(p.from) + ' → ' + p.to, st: '已搬移', last: true }); }
+        if (p.sc && !hasShortcut(f, p.sc)) { var sid = 's' + (S.nextId++); S.shortcuts.push({ id: sid, fileId: f.id, folder: p.sc }); open[p.sc] = true; arrived.push(sid); entries.push({ t: t, name: p.name, what: '在 ' + p.sc + ' 建捷徑', st: '已建捷徑', last: true }); }
+      });
+      S.log = entries.concat(S.log).slice(0, 60);
+      var mv = on.filter(function (p) { return p.to; }).length, sc = on.filter(function (p) { return p.sc; }).length;
+      plan = null; busy = false; save();
+      renderTree(arrived); renderPlan(); renderLog();
+      setStatus('完成：搬了 ' + mv + ' 個檔案、建了 ' + sc + ' 個捷徑。看看第 1 區的資料夾；不滿意可以按「復原」。');
+      if (window.innerWidth <= 1000) $('treePanel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }, reduce ? 0 : 320);
+  }
+  function undo() {
+    if (busy || !S.undo) return;
+    var movedBack = S.undo.files.filter(function (f) { var c = fileById(f.id); return c && c.folder !== f.folder; }).map(function (f) { return f.id; });
+    S.files = S.undo.files; S.shortcuts = S.undo.shortcuts; S.undo = null;
+    S.log.forEach(function (l) { if (l.last) { l.last = false; l.st = '已復原'; l.undone = true; } });
+    plan = null; open['下載'] = true; open['未分類'] = true; save();
+    renderTree(movedBack); renderPlan(); renderLog();
+    setStatus('已復原：檔案搬回原本的位置，剛才建的捷徑也拿掉了。');
+  }
+  function renderLog() {
+    var ul = $('log'); ul.textContent = '';
+    if (!S.log.length) { ul.appendChild(el('li', { style: 'display:block;color:var(--ink-soft)', text: '還沒有紀錄。執行之後，每一筆搬移都會記在這裡。' })); return; }
+    S.log.forEach(function (l) {
+      ul.appendChild(el('li', { class: l.undone ? 'undone' : '' }, [
+        el('span', { class: 't', text: l.t }),
+        el('span', null, [el('b', { text: l.name }), el('br'), l.what]),
+        el('span', { class: 'st', text: l.st })
+      ]));
+    });
+  }
+
+  /* ---------- 事件 ---------- */
+  $('previewBtn').addEventListener('click', function () { if (busy) return; plan = buildPlan(); renderPlan(); countStatus(); });
+  $('runBtn').addEventListener('click', run);
+  $('undoBtn').addEventListener('click', undo);
+  $('addRule').addEventListener('click', function () {
+    S.rules.push({ id: S.nextId++, kw: '', move: '5_圖片與其他', sc: '' });
+    renderRules(); changed();
+    var inputs = $('rules').querySelectorAll('input[type=text]');
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+  $('resetBtn').addEventListener('click', function () {
+    S = initial(); plan = null; open = { '下載': true, '未分類': true }; save();
+    renderTree(); renderRules(); renderPlan(); renderLog();
+    setStatus('已經回到一開始的樣子。先按「預覽」看看建議。');
+  });
+
+  renderTree(); renderRules(); renderPlan(); renderLog();
+  setStatus('先按「預覽」，看看照規則會怎麼整理。');
+})();
+</script>
+
+<style>
+#demo-badge{position:fixed;right:14px;bottom:14px;z-index:100000;background:#185fa5;color:#fff;font:600 12px/1.5 system-ui,'Noto Sans TC',sans-serif;padding:8px 10px 8px 12px;border-radius:8px;max-width:260px;display:flex;align-items:center;gap:6px}
+#demo-badge a{color:#fff;text-decoration:underline;white-space:nowrap}
+#demo-badge button{background:transparent;border:0;color:#fff;font:inherit;cursor:pointer;padding:0 2px}
+@media (max-width:600px){#demo-badge{right:8px;bottom:8px;font-size:11px;max-width:190px;padding:6px 8px}}
+</style>
+<div id="demo-badge" role="note">
+<span>示範版：資料都是虛構的，不會連到任何外部服務。</span>
+<a href="../">回首頁</a>
+<button type="button" aria-label="關閉示範版提示" onclick="this.parentNode.style.display='none'">✕</button>
+</div>
+</body>
+</html>

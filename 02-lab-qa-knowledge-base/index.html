@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>實驗室問題知識庫</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#185fa5;--bl:#e6f1fb;--grn:#2a7a4a;--grl:#e8f5ee;
+  --amb:#a06600;--aml:#fff8e6;--red:#c0392b;--rdl:#fdecea;
+  --brd:#e0dfd8;--brd2:#d0cfc8;--bg:#f2f1ed;--sur:#fff;
+  --tx:#1a1a18;--tx2:#555;--tx3:#aaa;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);font-size:14px;min-height:100vh}
+
+/* Topbar */
+.topbar{background:var(--sur);border-bottom:1px solid var(--brd);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;position:sticky;top:0;z-index:20}
+.brand{font-size:15px;font-weight:700}
+.tabs{display:flex;gap:3px}
+.tab{font-size:13px;padding:6px 13px;border-radius:8px;border:none;background:transparent;color:#666;cursor:pointer;font-weight:500}
+.tab.on{background:var(--blue);color:#fff}
+.tab:hover:not(.on){background:#f0efea}
+.tab-badge{display:inline-block;background:var(--red);color:#fff;font-size:9px;font-weight:700;border-radius:99px;padding:1px 5px;margin-left:3px;vertical-align:middle}
+
+/* Sync bar */
+.syncbar{background:#f0f6fd;border-bottom:1px solid #d0e4f7;padding:5px 1.25rem;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.sync-info{display:flex;align-items:center;gap:7px;color:var(--tx2)}
+.dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0;transition:background .3s}
+.dot.ok{background:var(--grn)}.dot.sync{background:var(--amb);animation:pu 1s infinite}.dot.err{background:var(--red)}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-btns{display:flex;gap:5px}
+.sbtn{font-size:11px;padding:3px 9px;border-radius:5px;border:1px solid #c8dff7;background:#fff;color:var(--blue);cursor:pointer}
+.sbtn:hover{background:var(--bl)}
+.sbtn.cfg{border-color:var(--brd2);color:#666}
+
+/* Config panel */
+.cfg{background:var(--sur);border-bottom:1px solid var(--brd);padding:1rem 1.25rem;display:none}
+.cfg.open{display:block}
+.cfg-inner{max-width:960px;margin:0 auto}
+.setup{background:#fffbf0;border:1px solid #f0d080;border-radius:9px;padding:12px 14px;margin-bottom:10px}
+.setup-title{font-size:12px;font-weight:700;color:var(--amb);margin-bottom:8px}
+.step{display:flex;gap:9px;margin-bottom:9px;font-size:12px;color:var(--tx2);line-height:1.65}
+.step-n{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cfg-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.cfg-inp{flex:1;min-width:200px;font-size:13px;padding:8px 11px;border:1px solid var(--brd2);border-radius:7px;outline:none}
+.cfg-inp:focus{border-color:var(--blue)}
+.cfg-hint{font-size:11px;color:var(--tx3);line-height:1.65}
+.warn-box{background:#fffbf0;border:1px solid #f0d080;border-radius:7px;padding:8px 12px;margin-bottom:7px;font-size:12px;color:#555}
+
+/* Pages */
+.pg{display:none;padding:1.25rem;max-width:960px;margin:0 auto}
+.pg.on{display:block}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:7px 14px;border-radius:8px;border:1px solid var(--brd2);background:var(--sur);color:var(--tx2);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:#f5f4f0}
+.btn.p{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.p:hover{background:#0c447c}
+.btn.g{background:var(--grn);color:#fff;border-color:var(--grn)}
+.btn.r{color:var(--red);border-color:#f0c0c0}.btn.r:hover{background:var(--rdl)}
+.btn.sm{font-size:12px;padding:5px 10px}
+.btn.lg{font-size:14px;padding:9px 20px;border-radius:9px}
+
+/* Forms */
+input[type=text],input[type=date],select,textarea{width:100%;font-size:13px;padding:8px 11px;border:1px solid var(--brd2);border-radius:7px;outline:none;font-family:inherit;background:var(--sur);color:var(--tx)}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+.fg{margin-bottom:11px}.fl{font-size:12px;color:#666;margin-bottom:4px;display:block;font-weight:600}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fa{display:flex;gap:7px;justify-content:flex-end;margin-top:8px}
+
+/* Card */
+.card{background:var(--sur);border-radius:12px;border:1px solid var(--brd);padding:1.25rem;margin-bottom:10px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.stat{background:var(--sur);border:1px solid var(--brd);border-radius:9px;padding:10px 14px;text-align:center}
+.stat-n{font-size:22px;font-weight:800}.stat-l{font-size:10px;color:var(--tx3);margin-top:2px}
+
+/* Search hero */
+.hero{background:linear-gradient(135deg,#0c447c,#185fa5 60%,#2178c4);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;color:#fff}
+.hero h2{font-size:18px;font-weight:700;margin-bottom:5px}
+.hero p{font-size:13px;opacity:.8;margin-bottom:1rem}
+.sbox{display:flex;gap:7px}
+.sinp{flex:1;font-size:14px;padding:10px 14px;border-radius:9px;border:none;outline:none;background:rgba(255,255,255,.95)}
+.sbtn2{padding:10px 18px;border-radius:9px;border:none;background:#fff;color:var(--blue);font-weight:700;font-size:14px;cursor:pointer}
+.qtags{margin-top:9px;display:flex;flex-wrap:wrap;gap:5px}
+.qtag{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.2);color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.3)}
+.qtag:hover{background:rgba(255,255,255,.35)}
+
+/* AI answer */
+.ai-box{background:var(--sur);border-radius:11px;border:1px solid var(--brd);margin-bottom:1rem;overflow:hidden;display:none}
+.ai-hd{background:var(--bl);padding:10px 14px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--blue);border-bottom:1px solid #d0e4f7}
+.ai-bd{padding:1rem;font-size:13px;line-height:1.75;white-space:pre-wrap}
+
+/* Record cards */
+.rc{background:var(--sur);border-radius:11px;border:1px solid var(--brd);padding:1rem 1.1rem;margin-bottom:8px;transition:box-shadow .15s}
+.rc:hover{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.rc-title{font-size:14px;font-weight:600;margin-bottom:2px}
+.rc-meta{font-size:11px;color:var(--tx3)}
+.bx{font-size:11px;padding:2px 8px;border-radius:99px;font-weight:600}
+.bx-g{background:var(--grl);color:var(--grn)}.bx-a{background:var(--aml);color:var(--amb)}.bx-b{background:var(--bl);color:var(--blue)}.bx-gr{background:#f0efea;color:#666}
+.rc-body{margin-top:9px;font-size:13px;color:#444;line-height:1.65}
+.fld{display:grid;grid-template-columns:80px 1fr;gap:3px 8px;margin-bottom:5px}
+.fl2{color:var(--tx3);font-size:11px;padding-top:1px}
+.fv{color:#333}
+.tag-row{margin-top:7px;display:flex;flex-wrap:wrap;gap:3px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#f0efea;color:#666;cursor:pointer}
+.tag:hover{background:var(--brd)}
+.rc-acts{display:flex;gap:5px;margin-top:9px;border-top:1px solid #f0efea;padding-top:8px}
+
+/* Dashboard */
+.dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.2rem}
+.ds{border-radius:11px;padding:1rem 1.2rem;display:flex;align-items:center;gap:12px}
+.ds-p{background:var(--aml);border:1.5px solid #f0d080}.ds-r{background:var(--bl);border:1.5px solid #b0d0f5}.ds-a{background:var(--sur);border:1.5px solid var(--brd)}
+.ds-n{font-size:26px;font-weight:800}.ds-l{font-size:10px;color:var(--tx3);margin-top:2px}
+.ds-p .ds-n{color:var(--amb)}.ds-r .ds-n{color:var(--blue)}.ds-a .ds-n{color:#444}
+.dc{background:var(--sur);border-radius:10px;border:1px solid var(--brd);padding:9px 11px;margin-bottom:7px;display:flex;align-items:flex-start;gap:10px}
+.dc:hover{box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.dc-l{flex:1;min-width:0}
+.dc-i{font-size:13px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dc-m{font-size:10px;color:var(--tx3)}
+.ago{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:500}
+.ago-u{background:var(--rdl);color:var(--red)}.ago-w{background:var(--aml);color:var(--amb)}.ago-n{background:#f0efea;color:#888}
+
+/* Tag chip selector */
+.chip-bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 9px;border:1px solid var(--brd2);border-radius:7px;min-height:36px;cursor:pointer;background:#fff;position:relative}
+.chip-bar.open{border-color:var(--blue)}
+.chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--bl);color:var(--blue);font-weight:500}
+.chip-x{cursor:pointer;opacity:.6;font-size:9px}.chip-x:hover{opacity:1}
+.chip-dd{position:relative;z-index:30;background:#fff;border:1px solid var(--brd2);border-radius:9px;box-shadow:0 4px 20px rgba(0,0,0,.12);margin-top:2px;display:none}
+.tag-opt{font-size:12px;padding:4px 8px;border-radius:6px;cursor:pointer;border:1px solid var(--brd);background:#fff;transition:all .1s}
+.tag-opt:hover,.tag-opt.sel{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Machine select */
+select optgroup{font-weight:700;color:#555}
+
+/* Filter */
+.flt-row{display:flex;gap:5px;flex-wrap:wrap}
+.flt{font-size:12px;padding:5px 11px;border-radius:99px;border:1px solid var(--brd2);background:#fff;color:#666;cursor:pointer}
+.flt.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:var(--tx);color:#fff;font-size:13px;padding:9px 17px;border-radius:9px;opacity:0;transition:all .27s;z-index:99;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--grn)}.toast.err{background:var(--red)}.toast.warn{background:var(--amb)}
+
+mark{background:#fff3b0;border-radius:2px;padding:0 2px}
+@media(max-width:600px){.fr{grid-template-columns:1fr}.stats,.dash-stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<div class="topbar">
+  <div class="brand">🧪 實驗室問題知識庫</div>
+  <div class="tabs">
+    <button class="tab" onclick="goTab(&#39;search&#39;)">🔍 智慧搜尋</button>
+    <button class="tab" onclick="goTab(&#39;dash&#39;)" id="t-dash">🚨 待辦總攬<span class="tab-badge">2</span></button>
+    <button class="tab" onclick="goTab(&#39;records&#39;)">📋 問題紀錄</button>
+    <button class="tab on" onclick="goTab(&#39;notebook&#39;)">📚 NotebookLM</button>
+    <button class="tab" onclick="goTab(&#39;guide&#39;)">⚙️ 設定</button>
+  </div>
+</div>
+
+<!-- Sync bar -->
+<div class="syncbar">
+  <div class="sync-info">
+    <div class="dot err" id="sb-dot"></div>
+    <span id="sb-txt">同步失敗</span>
+    <span id="sb-time" style="color:var(--tx3)"></span>
+  </div>
+  <div class="sync-btns">
+    <button class="sbtn" id="sb-sync" onclick="manualSync()" style="display: inline-flex;">🔄 立即同步</button>
+    <button class="sbtn cfg" onclick="toggleCfg()" style="display:none">⚙️ Sheets 連線設定</button>
+  </div>
+</div>
+
+<!-- 大型未連線提示橫幅 -->
+<div id="not-connected-banner" style="display:none;background:#fffbf0;border-bottom:2px solid #f0d080;padding:14px 1.25rem">
+  <div style="max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div style="font-size:13px;color:#a06600;line-height:1.6">
+      <strong>⚠️ 尚未連線 Google Sheets</strong> — 目前資料只存在你的瀏覽器，<strong>關閉網頁就會消失</strong>。請點右上「⚙️ Sheets 連線設定」貼入 Apps Script 網址啟用雲端同步。
+    </div>
+    <button class="btn p" onclick="toggleCfg()" style="white-space:nowrap">🔗 立即設定連線</button>
+  </div>
+</div>
+
+<!-- Config panel (hidden - URL pre-configured) -->
+<div class="cfg open" id="cfg-panel" style="display:none">
+  <div class="cfg-inner">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">🔗 連線 Google Sheets 雙向同步</div>
+    <div class="warn-box" style="background:#e8f5ee;border-color:#a0d0b0;color:#2a7a4a">
+      <strong>📍 你現在開啟的是:</strong>知識庫網頁 → 連到「實驗室問題知識庫」試算表 (<code style="font-size:11px">YOUR_SPREADSHEET_ID</code>)<br>
+      排班網頁是<strong>分開的獨立連線</strong>。
+    </div>
+    <div class="setup" id="setup-box" style="display: none;">
+      <div class="setup-title">⚡ 第一次設定流程 (約 5 分鐘)</div>
+      <div class="step">
+        <div class="step-n">1</div>
+        <div>開啟<a href="https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit" target="_blank" style="color:#185fa5;font-weight:600">知識庫試算表</a> → 上方選單<strong> 擴充功能 → Apps Script</strong></div>
+      </div>
+      <div class="step">
+        <div class="step-n">2</div>
+        <div>全選編輯器內容 → 刪除 → 貼上 <code>gas_知識庫.gs</code> 完整內容 → <strong>Ctrl+S</strong> 儲存</div>
+      </div>
+      <div class="step">
+        <div class="step-n">3</div>
+        <div>右上角<strong>「部署」→「新增部署作業」</strong>(齒輪 → 網頁應用程式)<br>
+        <span style="color:#a06600">⚠️ 重要設定</span>:
+        <ul style="margin:6px 0 0 18px;padding:0;font-size:12px;line-height:1.7">
+          <li>類型:<strong>網頁應用程式</strong></li>
+          <li>執行身分:<strong>我 (你的 Gmail)</strong></li>
+          <li>誰可以存取:<strong>所有人</strong> (不是「所有已登入的人」)</li>
+        </ul>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-n">4</div>
+        <div>點「部署」→ 第一次跳出授權視窗 → 允許所有權限 → <strong>複製顯示的「網頁應用程式網址」</strong> (<code style="font-size:11px">.../exec</code> 結尾)</div>
+      </div>
+      <div class="step">
+        <div class="step-n">5</div>
+        <div>把網址<strong>貼到下方欄位</strong> → 點「✓ 儲存並連線」→ 看到 ✅ 連線成功就完成</div>
+      </div>
+    </div>
+    <div class="cfg-row">
+      <input class="cfg-inp" id="gas-inp" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+      <button class="btn p" onclick="saveGAS()">✓ 儲存並連線</button>
+      <button class="btn" onclick="toggleCfg()">關閉</button>
+    </div>
+    <div id="gas-result" style="font-size: 13px; margin-top: 6px; display: block; color: var(--grn);">✅ 連線成功！讀取 8 筆紀錄</div>
+    <div style="background:var(--bl);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:12px;color:var(--tx2);line-height:1.7">
+      ✅ <strong>連線成功後</strong>:新增/編輯/刪除立即寫入 Sheets ・ 每 30 秒自動拉取最新資料 ・ 在試算表手動編輯也會同步回網頁
+    </div>
+    <div style="background:#fffbf0;border:1px solid #f0d080;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:12px;color:#a06600;line-height:1.7">
+      🌐 <strong>公開部署提示 (要放公開網址)</strong>:
+      <ul style="margin:4px 0 0 18px;padding:0">
+        <li>本網頁可放在 Zeabur、Netlify、Vercel、GitHub Pages 等<strong>靜態網站服務</strong></li>
+        <li>GAS「存取設為所有人」後,<strong>任何人開啟本網頁都能操作</strong></li>
+        <li>網址儲存在<strong>各自瀏覽器</strong>,不同人開啟需各自貼入網址</li>
+        <li>若想讓所有使用者共用同一連線,<strong>在 HTML 程式碼最上方修改 <code>DEFAULT_GAS_URL</code></strong>變數,大家開啟就自動連線</li>
+      </ul>
+    </div>
+    <div style="background:#fdecea;border:1px solid #f5c0c0;border-radius:8px;padding:10px 14px;margin-top:8px;font-size:12px;color:#a32d2d;line-height:1.7">
+      ❌ <strong>常見錯誤</strong>:
+      <ul style="margin:4px 0 0 18px;padding:0">
+        <li><code>Unknown action</code> → GAS 版本沒更新:部署 → 管理部署作業 → ✏️ → 版本選「新版本」→ 部署</li>
+        <li><code>HTTP 401/403</code> → 部署時權限沒設「所有人」,重新部署</li>
+        <li><code>HTTP 0</code> 或 fetch 失敗 → 網址錯了或 GAS 還沒部署成功</li>
+      </ul>
+    </div>
+  </div>
+</div>
+    <div class="cfg-row">
+      <input class="cfg-inp" id="gas-inp" placeholder="貼上 gas_知識庫.gs 的部署網址（/exec 結尾）">
+      <button class="btn p" onclick="saveGAS()">✓ 儲存並連線</button>
+      <button class="btn" onclick="toggleCfg()">關閉</button>
+    </div>
+    <div id="gas-result" style="font-size:13px;margin-top:6px;display:none"></div>
+    <div class="cfg-hint" style="margin-top:6px">連線後：每次新增/編輯/刪除自動寫入 Sheets ・ 每 30 秒自動拉取最新資料</div>
+  
+
+
+<!-- ═══ PAGE: SEARCH ═══ -->
+<div class="pg" id="pg-search">
+  <div class="hero">
+    <h2>🤖 AI 智慧搜尋</h2>
+    <p>輸入設備名稱、錯誤代碼或問題描述，AI 從知識庫找出解決方法</p>
+    <div class="sbox">
+      <input class="sinp" id="ai-q" placeholder="例：PCR 機 E12 錯誤…" onkeydown="if(event.key===&#39;Enter&#39;)doSearch()">
+      <button class="sbtn2" onclick="doSearch()">搜尋</button>
+    </div>
+    <div class="qtags" id="qtags"><span class="qtag" onclick="qs(&#39;PCR&#39;)">PCR</span><span class="qtag" onclick="qs(&#39;加熱模組&#39;)">加熱模組</span><span class="qtag" onclick="qs(&#39;E12&#39;)">E12</span><span class="qtag" onclick="qs(&#39;離心機&#39;)">離心機</span><span class="qtag" onclick="qs(&#39;異常震動&#39;)">異常震動</span><span class="qtag" onclick="qs(&#39;Err-05&#39;)">Err-05</span><span class="qtag" onclick="qs(&#39;轉子&#39;)">轉子</span><span class="qtag" onclick="qs(&#39;顯微鏡&#39;)">顯微鏡</span></div>
+  </div>
+  <div class="ai-box" id="ai-box">
+    <div class="ai-hd">🤖 AI 分析結果 <span id="ai-src" style="margin-left:auto;font-size:10px;opacity:.7;font-weight:400"></span></div>
+    <div class="ai-bd" id="ai-bd"></div>
+  </div>
+  <div id="sr-lbl" style="font-size:13px;color:#888;margin-bottom:8px;display:none"></div>
+  <div id="sr-list"></div>
+</div>
+
+<!-- ═══ PAGE: DASHBOARD ═══ -->
+<div class="pg" id="pg-dash">
+  <div class="dash-stats" id="d-stats">
+    <div class="ds ds-p"><div style="font-size:24px">🔴</div><div><div class="ds-n">3</div><div class="ds-l">待處理</div></div></div>
+    <div class="ds ds-r"><div style="font-size:24px">🔵</div><div><div class="ds-n">0</div><div class="ds-l">確認中</div></div></div>
+    <div class="ds ds-a"><div style="font-size:24px">📋</div><div><div class="ds-n">3</div><div class="ds-l">須處理</div></div></div></div>
+  <div style="font-size:11px;color:var(--tx3);text-align:right;margin-bottom:8px" id="d-time">最後更新 22:08</div>
+  <div style="font-size:13px;font-weight:700;margin-bottom:8px;padding-bottom:6px;border-bottom:1.5px solid var(--brd)">🔴 待處理 <span class="bx bx-a" id="d-pc">3</span></div>
+  <div id="d-plist"></div>
+  <div style="font-size:13px;font-weight:700;margin:1rem 0 8px;padding-bottom:6px;border-bottom:1.5px solid var(--brd)">🔵 確認中 <span class="bx bx-b" id="d-rc">0</span></div>
+  <div id="d-rlist"><div style="color:var(--tx3);text-align:center;padding:1.5rem;background:#f9f9f7;border-radius:8px">✅ 目前沒有確認中</div></div>
+</div>
+
+<!-- ═══ PAGE: RECORDS ═══ -->
+<div class="pg" id="pg-records">
+  <div class="stats" id="kb-stats">
+    <div class="stat"><div class="stat-n" style="color:var(--blue)">8</div><div class="stat-l">總紀錄</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--grn)">6</div><div class="stat-l">已解決</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--amb)">2</div><div class="stat-l">待處理</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--tx3)">0</div><div class="stat-l">確認中</div></div></div>
+
+  <!-- Add/Edit panel -->
+  <div class="card" id="add-panel" style="display:none">
+    <div style="font-size:15px;font-weight:700;margin-bottom:1rem" id="add-title">➕ 新增紀錄</div>
+    <div class="fr">
+      <div class="fg"><label class="fl">日期</label><input type="date" id="f-date"></div>
+      <div class="fg"><label class="fl">通報人 *</label><input type="text" id="f-reporter" placeholder="輸入姓名"></div>
+    </div>
+    <div class="fr">
+      <div class="fg">
+        <label class="fl">狀態</label>
+        <select id="f-status">
+          <option value="待處理">⏳ 待處理</option>
+          <option value="確認中">🔵 確認中</option>
+          <option value="已解決">✅ 已解決</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">&nbsp;</label></div>
+    </div>
+    <div class="fg"><label class="fl">問題描述 *</label><textarea id="f-issue" rows="3" placeholder="描述發生的問題或錯誤狀況..."></textarea></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">錯誤代碼</label><input type="text" id="f-errcode" placeholder="例：E12、Err-05（無代碼可留空）"></div>
+      <div class="fg">
+        <label class="fl">嚴重程度</label>
+        <select id="f-severity">
+          <option value="輕微">🟢 輕微</option>
+          <option value="一般" selected="">🟡 一般</option>
+          <option value="緊急">🔴 緊急</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">原因分析</label><textarea id="f-cause" rows="2" placeholder="可能的原因..."></textarea></div>
+    <div class="fg"><label class="fl">解決方案</label><textarea id="f-solution" rows="2" placeholder="解決步驟..."></textarea></div>
+    <div class="fg">
+      <label class="fl">📎 文件連結</label>
+      <input type="text" id="f-sop" placeholder="SOP 編號、文件名稱 或 Google Drive 連結">
+      <div style="font-size:11px;color:var(--tx3);margin-top:3px">填入後可在紀錄卡片直接點擊開啟文件</div>
+    </div>
+    <div class="fg">
+      <label class="fl">標籤（可多選）</label>
+      <div class="chip-bar" id="chip-bar" onclick="toggleTagDD()">
+        <div id="chip-chips" style="display:flex;flex-wrap:wrap;gap:4px;flex:1"></div>
+        <span id="chip-ph" style="font-size:12px;color:var(--tx3)">點此選擇標籤...</span>
+      </div>
+      <div class="chip-dd" id="chip-dd" style="display: none;">
+        <div style="padding:6px 8px;border-bottom:1px solid var(--brd)">
+          <input type="text" id="tag-search" placeholder="搜尋或輸入自訂標籤（Enter 新增）" style="width:100%;font-size:12px;padding:5px 8px;border:1px solid var(--brd2);border-radius:6px;outline:none" oninput="filterTags(this.value)" onkeydown="if(event.key===&#39;Enter&#39;){addCustomTag(this.value);this.value=&#39;&#39;;filterTags(&#39;&#39;)}" onclick="event.stopPropagation()">
+        </div>
+        <div id="tag-list" style="padding:7px;display:flex;flex-wrap:wrap;gap:4px;max-height:160px;overflow-y:auto"><span class="tag-opt" data-tag="PCR機" onclick="toggleTag(&#39;PCR機&#39;,this)">PCR機</span><span class="tag-opt" data-tag="萃取儀" onclick="toggleTag(&#39;萃取儀&#39;,this)">萃取儀</span><span class="tag-opt" data-tag="離心機" onclick="toggleTag(&#39;離心機&#39;,this)">離心機</span><span class="tag-opt" data-tag="顯微鏡" onclick="toggleTag(&#39;顯微鏡&#39;,this)">顯微鏡</span><span class="tag-opt" data-tag="濃度計" onclick="toggleTag(&#39;濃度計&#39;,this)">濃度計</span><span class="tag-opt" data-tag="定序儀" onclick="toggleTag(&#39;定序儀&#39;,this)">定序儀</span><span class="tag-opt" data-tag="NGS上機儀" onclick="toggleTag(&#39;NGS上機儀&#39;,this)">NGS上機儀</span><span class="tag-opt" data-tag="移液器" onclick="toggleTag(&#39;移液器&#39;,this)">移液器</span><span class="tag-opt" data-tag="震盪儀" onclick="toggleTag(&#39;震盪儀&#39;,this)">震盪儀</span><span class="tag-opt" data-tag="DNA製備" onclick="toggleTag(&#39;DNA製備&#39;,this)">DNA製備</span><span class="tag-opt" data-tag="前處理樣本" onclick="toggleTag(&#39;前處理樣本&#39;,this)">前處理樣本</span><span class="tag-opt" data-tag="PCR" onclick="toggleTag(&#39;PCR&#39;,this)">PCR</span><span class="tag-opt" data-tag="純化" onclick="toggleTag(&#39;純化&#39;,this)">純化</span><span class="tag-opt" data-tag="Library Prep" onclick="toggleTag(&#39;Library Prep&#39;,this)">Library Prep</span><span class="tag-opt" data-tag="NGS" onclick="toggleTag(&#39;NGS&#39;,this)">NGS</span><span class="tag-opt" data-tag="定序" onclick="toggleTag(&#39;定序&#39;,this)">定序</span><span class="tag-opt" data-tag="機械故障" onclick="toggleTag(&#39;機械故障&#39;,this)">機械故障</span><span class="tag-opt" data-tag="電氣異常" onclick="toggleTag(&#39;電氣異常&#39;,this)">電氣異常</span><span class="tag-opt" data-tag="軟體錯誤" onclick="toggleTag(&#39;軟體錯誤&#39;,this)">軟體錯誤</span><span class="tag-opt" data-tag="耗材問題" onclick="toggleTag(&#39;耗材問題&#39;,this)">耗材問題</span><span class="tag-opt" data-tag="試劑問題" onclick="toggleTag(&#39;試劑問題&#39;,this)">試劑問題</span><span class="tag-opt" data-tag="校正失效" onclick="toggleTag(&#39;校正失效&#39;,this)">校正失效</span><span class="tag-opt" data-tag="溫度異常" onclick="toggleTag(&#39;溫度異常&#39;,this)">溫度異常</span><span class="tag-opt" data-tag="噪音震動" onclick="toggleTag(&#39;噪音震動&#39;,this)">噪音震動</span><span class="tag-opt" data-tag="無法啟動" onclick="toggleTag(&#39;無法啟動&#39;,this)">無法啟動</span><span class="tag-opt" data-tag="顯示錯誤" onclick="toggleTag(&#39;顯示錯誤&#39;,this)">顯示錯誤</span><span class="tag-opt" data-tag="結果異常" onclick="toggleTag(&#39;結果異常&#39;,this)">結果異常</span><span class="tag-opt" data-tag="污染" onclick="toggleTag(&#39;污染&#39;,this)">污染</span><span class="tag-opt" data-tag="緊急" onclick="toggleTag(&#39;緊急&#39;,this)">緊急</span><span class="tag-opt" data-tag="已聯絡原廠" onclick="toggleTag(&#39;已聯絡原廠&#39;,this)">已聯絡原廠</span><span class="tag-opt" data-tag="待零件" onclick="toggleTag(&#39;待零件&#39;,this)">待零件</span><span class="tag-opt" data-tag="已更新SOP" onclick="toggleTag(&#39;已更新SOP&#39;,this)">已更新SOP</span></div>
+      </div>
+      <input type="hidden" id="f-tags">
+    </div>
+    <div class="fa">
+      <button class="btn" onclick="closeAdd()">取消</button>
+      <button class="btn p lg" onclick="saveRecord()">✓ 儲存紀錄</button>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:7px">
+    <div class="flt-row" id="flt-row"><button class="flt on" onclick="setFlt(&#39;all&#39;)">全部</button><button class="flt" onclick="setFlt(&#39;solved&#39;)">已解決</button><button class="flt" onclick="setFlt(&#39;pending&#39;)">待處理</button><button class="flt" onclick="setFlt(&#39;reviewing&#39;)">確認中</button></div>
+    <button class="btn p" onclick="toggleAdd()">＋ 新增紀錄</button>
+  </div>
+  <div id="kb-list"></div>
+</div>
+
+<!-- ═══ PAGE: NOTEBOOKLM ═══ -->
+<div class="pg on" id="pg-notebook">
+
+  <!-- Hero -->
+  <div style="background:linear-gradient(135deg,#4a3b8a,#7c5dc9 60%,#a685e8);border-radius:14px;padding:1.5rem;margin-bottom:1.25rem;color:#fff">
+    <h2 style="font-size:18px;font-weight:700;margin-bottom:6px">📚 NotebookLM 實驗室知識庫</h2>
+    <p style="font-size:13px;opacity:.9;line-height:1.7">
+      由 Google AI 驅動・上傳原廠 SOP PDF 做智慧問答<br>
+      與本系統的問題紀錄互補使用，雙引擎查找解決方案
+    </p>
+  </div>
+
+  <!-- 主要操作區 -->
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">🔗 NotebookLM 知識庫</div>
+    <p style="font-size:13px;color:var(--tx2);margin-bottom:12px;line-height:1.7">
+      點下方按鈕直接開啟實驗室 NotebookLM 筆記本，可用 AI 問答查詢知識內容。
+    </p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+      <a href="https://notebooklm.google.com/notebook/YOUR_NOTEBOOK_ID" target="_blank" class="btn p" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px;font-weight:600">🔗 開啟 NotebookLM</a>
+    </div>
+
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--brd)">
+      <p style="font-size:12px;color:var(--tx3);margin-bottom:8px">還沒有 NotebookLM 筆記本？點下方「新建筆記本」按鈕前往建立。</p>
+      <a href="https://notebooklm.google.com/" target="_blank" class="btn" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+        <span style="color:#7c5dc9">＋</span> 前往 NotebookLM 新建筆記本
+      </a>
+    </div>
+  </div>
+
+  <!-- 使用情境比較 -->
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:12px">💡 NotebookLM vs 本系統，怎麼搭配使用？</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:#eef0ff;border-radius:10px;padding:14px 16px">
+        <div style="font-weight:700;color:#4a3b8a;margin-bottom:8px;font-size:14px">📚 NotebookLM</div>
+        <div style="font-size:13px;color:#444;line-height:2">
+          <div>✅ 查詢原廠 SOP 細節</div>
+          <div>✅ 閱讀英文操作手冊</div>
+          <div>✅ 詢問設備規格參數</div>
+          <div>✅ 大量 PDF 文件問答</div>
+        </div>
+      </div>
+      <div style="background:#e8f5ee;border-radius:10px;padding:14px 16px">
+        <div style="font-weight:700;color:#2a7a4a;margin-bottom:8px;font-size:14px">🧪 本系統（問題紀錄庫）</div>
+        <div style="font-size:13px;color:#444;line-height:2">
+          <div>✅ 記錄實際發生的問題</div>
+          <div>✅ 追蹤處理狀態</div>
+          <div>✅ 累積實驗室自有經驗</div>
+          <div>✅ 搜尋歷史解決方案</div>
+        </div>
+      </div>
+    </div>
+    <div style="background:#fffbf0;border:1px solid #f0d080;border-radius:9px;padding:10px 14px;margin-top:12px;font-size:12px;color:#a06600;line-height:1.7">
+      🎯 <strong>建議流程</strong>：遇到問題時先到本系統搜尋有沒有遇過同樣問題 → 沒有的話到 NotebookLM 查 SOP → 解決後記得回到本系統「＋ 新增紀錄」，讓下一次遇到的同事可以找到答案。
+    </div>
+  </div>
+
+  <!-- 使用說明 -->
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">📖 NotebookLM 使用說明</div>
+    <div style="font-size:13px;color:var(--tx2);line-height:1.85">
+      <div style="margin-bottom:10px"><strong style="color:var(--blue)">什麼是 NotebookLM？</strong></div>
+      <p style="margin-bottom:14px">Google 推出的 AI 筆記本工具，可以上傳 PDF、Google Doc、網頁連結等資料，AI 會根據你上傳的內容回答問題、整理重點、產生摘要。</p>
+
+      <div style="margin-bottom:8px"><strong style="color:var(--blue)">建議上傳的資料</strong></div>
+      <ul style="margin:0 0 14px 18px;padding:0">
+        <li>原廠儀器操作手冊（PCR、定序儀、離心機等）</li>
+        <li>實驗 SOP 標準作業程序</li>
+        <li>試劑使用說明書</li>
+        <li>過去發布的內部技術文件</li>
+        <li>學術論文或方法學參考文獻</li>
+      </ul>
+
+      <div style="margin-bottom:8px"><strong style="color:var(--blue)">建立筆記本流程</strong></div>
+      <ol style="margin:0 0 14px 18px;padding:0">
+        <li>點上方「前往 NotebookLM 新建筆記本」</li>
+        <li>登入 Google 帳號（建議用實驗室共用帳號）</li>
+        <li>點「新建」→ 上傳 PDF/Word/連結等資料來源</li>
+        <li>等候 AI 處理完成（通常幾分鐘內）</li>
+        <li>複製筆記本網址貼回本系統</li>
+        <li>之後在本系統點「🔗 開啟」就能直接跳過去問問題</li>
+      </ol>
+
+      <div style="margin-bottom:8px"><strong style="color:var(--blue)">範例問題</strong></div>
+      <ul style="margin:0 0 14px 18px;padding:0">
+        <li>「PCR 機 Error E12 在 SOP 裡是什麼意思？」</li>
+        <li>「定序儀的 Anode buffer 多久需要更換？」</li>
+        <li>「萃取儀 的 capillary maintenance 步驟有哪些？」</li>
+        <li>「離心機的 RCF 計算公式是什麼？」</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: SETTINGS ═══ -->
+<div class="pg" id="pg-guide">
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:1rem">📋 試算表欄位對應</div>
+    <p style="font-size:13px;color:var(--tx2);margin-bottom:1rem;line-height:1.7">
+      本系統與 Google 試算表的「知識庫」分頁雙向同步，欄位對應如下：
+    </p>
+    <div style="font-size:13px">
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:2px solid var(--brd);font-weight:700;color:var(--tx2)">
+        <span>試算表欄位</span><span>類型</span><span>說明</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">ID</span><span style="color:var(--tx3)">自動</span><span style="color:var(--tx2)">系統產生（可留空，新增時自動填入）</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">日期</span><span style="color:var(--tx3)">日期</span><span style="color:var(--tx2)">必填，YYYY-MM-DD</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">通報人</span><span style="color:var(--tx3)">文字</span><span style="color:var(--tx2)">必填，回報人姓名</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">問題描述</span><span style="color:var(--tx3)">長文字</span><span style="color:var(--tx2)">必填，問題或實驗狀況描述（包含設備名稱）</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">錯誤代碼</span><span style="color:var(--tx3)">文字</span><span style="color:var(--tx2)">選填，例：E12、Err-05</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">嚴重程度</span><span style="color:var(--tx3)">下拉</span><span style="color:var(--tx2)">🟢 輕微 / 🟡 一般 / 🔴 緊急</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">原因分析</span><span style="color:var(--tx3)">長文字</span><span style="color:var(--tx2)">選填，問題發生原因</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">解決方案</span><span style="color:var(--tx3)">長文字</span><span style="color:var(--tx2)">選填，處理方式或 SOP 步驟</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">狀態</span><span style="color:var(--tx3)">下拉</span><span style="color:var(--tx2)">待處理 / 確認中 / 已解決</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;border-bottom:1px solid var(--brd);align-items:start">
+        <span style="font-weight:600;color:var(--blue)">標籤</span><span style="color:var(--tx3)">文字</span><span style="color:var(--tx2)">選填，逗號分隔（PCR, E12, 加熱模組）</span>
+      </div>
+      <div style="display:grid;grid-template-columns:140px 90px 1fr;gap:5px 10px;padding:7px 0;align-items:start">
+        <span style="font-weight:600;color:var(--blue)">文件連結</span><span style="color:var(--tx3)">文字</span><span style="color:var(--tx2)">選填，SOP 編號 或 Google Drive 連結</span>
+      </div>
+    </div>
+    <div style="background:var(--bl);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:12px;color:var(--tx2);line-height:1.7">
+      💡 雙向同步：在網頁新增/編輯/刪除會即時寫入試算表；直接編輯試算表後，網頁每 30 秒會自動拉取最新資料。
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">📥 批次匯入 CSV</div>
+    <p style="font-size:13px;color:var(--tx2);margin-bottom:10px;line-height:1.65">貼入 CSV 內容（含標題列），系統會自動對應欄位匯入。</p>
+    <textarea id="csv-inp" rows="4" placeholder="日期,通報人,問題描述,錯誤代碼,嚴重程度,原因分析,解決方案,狀態,標籤,文件連結"></textarea>
+    <div class="fa" style="margin-top:8px">
+      <button class="btn g lg" onclick="importCSV()">📥 解析並匯入</button>
+    </div>
+    <div id="csv-ok" style="font-size:13px;margin-top:7px;color:var(--grn);display:none"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">♻️ 資料管理</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" onclick="exportJSON()">⬇️ 匯出備份 (JSON)</button>
+      <button class="btn r" onclick="clearCache()">🗑 清除本機快取</button>
+    </div>
+    <div style="font-size:12px;color:var(--tx3);margin-top:10px;line-height:1.65">
+      資料同時儲存在瀏覽器本機（localStorage）和 Google Sheets。清除快取後若已連線，下次開啟會自動從 Sheets 重新載入。
+    </div>
+  </div>
+</div>
+
+<div class="toast ok" id="toast">✅ 連線成功</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+
+// ╔════════════════════════════════════════════════════════════╗
+// ║  ⚙️ 公開部署用:在此填入 GAS 網址,所有使用者共用同一個連線  ║
+// ║  留空字串則由使用者自己在 ⚙️ Sheets 設定 貼入網址          ║
+// ╚════════════════════════════════════════════════════════════╝
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+
+const SK='lab_kb_v3', GAS_KEY='lab_kb_gas_v2';
+let records=[], editId=null, kbFilter='all', gasUrl='', syncIv=null;
+let _tags=[];
+
+const PRESET_TAGS=['PCR機','萃取儀','離心機','顯微鏡','濃度計','定序儀','NGS上機儀',
+  '移液器','震盪儀','DNA製備','前處理樣本','PCR','純化','Library Prep','NGS','定序',
+  '機械故障','電氣異常','軟體錯誤','耗材問題','試劑問題','校正失效','溫度異常',
+  '噪音震動','無法啟動','顯示錯誤','結果異常','污染',
+  '緊急','已聯絡原廠','待零件','已更新SOP'];
+
+// ─── 試算表欄位對應（11 欄）──────────────
+// Sheets 欄位：ID, 日期, 通報人, 問題描述, 錯誤代碼, 嚴重程度, 原因分析, 解決方案, 狀態, 標籤, 文件連結
+function sheetsRowToRecord(r){
+  return {
+    id:        r['ID']       || r.id        || '',
+    date:      r['日期']     || r.date      || '',
+    reporter:  r['通報人']   || r.reporter  || '',
+    issue:     r['問題描述'] || r.issue     || '',
+    errorCode: r['錯誤代碼'] || r.errorCode || '',
+    severity:  r['嚴重程度'] || r.severity  || '一般',
+    cause:     r['原因分析'] || r.cause     || '',
+    solution:  r['解決方案'] || r.solution  || '',
+    status:    normalizeStatus(r['狀態']    || r.status || '待處理'),
+    tags:      parseTags(r['標籤']          || r.tags   || ''),
+    sop_doc:   r['文件連結'] || r.sop_doc   || '',
+  };
+}
+function recordToSheets(r){
+  return {
+    id:r.id,
+    '日期':r.date,
+    '通報人':r.reporter,
+    '問題描述':r.issue,
+    '錯誤代碼':r.errorCode||'',
+    '嚴重程度':r.severity||'一般',
+    '原因分析':r.cause,
+    '解決方案':r.solution,
+    '狀態':statusZH(r.status),
+    '標籤':Array.isArray(r.tags)?r.tags.join(','):(r.tags||''),
+    '文件連結':r.sop_doc||''
+  };
+}
+function normalizeStatus(s){
+  if(!s) return 'pending';
+  s = String(s).trim();
+  if(s==='已解決'||s==='solved'||s==='解決') return 'solved';
+  if(s==='確認中'||s==='reviewing'||s==='處理中') return 'reviewing';
+  return 'pending';
+}
+function statusZH(s){ return{solved:'已解決',reviewing:'確認中',pending:'待處理'}[s]||'待處理'; }
+function parseTags(v){ return Array.isArray(v)?v:(v?String(v).split(',').map(t=>t.trim()).filter(Boolean):[]);}
+
+// ─── Local storage ────────────────────────────
+function loadLocal(){ try{ const s=localStorage.getItem(SK); records=s?JSON.parse(s):defaultRecs(); }catch(e){ records=defaultRecs(); } }
+function saveLocal(){ try{ localStorage.setItem(SK,JSON.stringify(records)); }catch(e){} }
+function defaultRecs(){ return []; }
+
+// ═══════════════════════════════════════
+// GAS SYNC
+// ═══════════════════════════════════════
+function toggleCfg(){ document.getElementById('cfg-panel').classList.toggle('open'); }
+
+function saveGAS(){
+  const v=document.getElementById('gas-inp').value.trim();
+  if(!v||!v.includes('/exec')){ showT('請貼上正確的 /exec 網址','err'); return; }
+  gasUrl=v; localStorage.setItem(GAS_KEY,v);
+  document.getElementById('setup-box').style.display='none';
+  document.getElementById('sb-sync').style.display='inline-flex';
+  setSB('sync','測試連線中…');
+  testGAS();
+}
+
+async function testGAS(){
+  const el=document.getElementById('gas-result');
+  el.style.display='block'; el.style.color='var(--amb)'; el.textContent='⏳ 連線中…';
+  try{
+    const d=await gasCall('kb_read');
+    if(d.ok||d.success){
+      const recs=(d.records||d.data||[]).map(sheetsRowToRecord);
+      if(recs.length){ records=recs; saveLocal(); renderKBStats(); renderList(); renderQTags(); }
+      el.style.color='var(--grn)'; el.textContent=`✅ 連線成功！讀取 ${recs.length} 筆紀錄`;
+      setSB('ok','已連線 Sheets'); startSync(); toggleCfg(); showT('✅ 連線成功','ok');
+      document.getElementById('not-connected-banner').style.display='none';
+    } else throw new Error(d.error||'連線失敗');
+  }catch(err){
+    el.style.color='var(--red)'; el.textContent='❌ '+err.message; setSB('err','連線失敗');
+  }
+}
+
+async function gasCall(action, payload={}){
+  if(!gasUrl) throw new Error('尚未設定 GAS 網址');
+  const isRead=['kb_read','ping'].includes(action);
+  const url=isRead?`${gasUrl}?action=${action}`:gasUrl;
+  const opts=isRead?{method:'GET'}:{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...payload})};
+  const r=await fetch(url,opts);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const txt=await r.text();
+  try{ return JSON.parse(txt); }catch(e){ throw new Error('非 JSON: '+txt.slice(0,100)); }
+}
+
+function startSync(){ if(syncIv)clearInterval(syncIv); syncIv=setInterval(pullSheets,30000); }
+function manualSync(){ pullSheets(); }
+
+async function pullSheets(){
+  if(!gasUrl) return;
+  setSB('sync','同步中…');
+  try{
+    const d=await gasCall('kb_read');
+    const recs=(d.records||d.data||[]).map(sheetsRowToRecord);
+    if(recs.length){ records=recs; saveLocal(); renderKBStats(); renderList(); renderQTags(); updateDashBadge(); }
+    const t=new Date(); setSB('ok','已連線',`${t.getHours().toString().padStart(2,'0')}:${t.getMinutes().toString().padStart(2,'0')}`);
+  }catch(e){ setSB('err','同步失敗'); }
+}
+
+async function pushToSheets(action, record){
+  if(!gasUrl) return;
+  try{ await gasCall(action,{record:recordToSheets(record)}); }
+  catch(e){ showT('⚠️ Sheets 寫入失敗','err'); }
+}
+async function deleteFromSheets(id){
+  if(!gasUrl) return;
+  try{ await gasCall('kb_delete',{id}); }catch(e){}
+}
+
+function setSB(state,txt,sub=''){
+  document.getElementById('sb-dot').className='dot '+state;
+  document.getElementById('sb-txt').textContent=txt;
+  document.getElementById('sb-time').textContent=sub;
+}
+
+// ═══════════════════════════════════════
+// NOTEBOOKLM
+// ═══════════════════════════════════════
+const NB_KEY = 'lab_kb_notebooklm_url';
+const DEFAULT_NOTEBOOK_URL = 'https://notebooklm.google.com/notebook/YOUR_NOTEBOOK_ID';
+
+function initNotebook(){
+  // 直接使用寫死在程式碼的預設網址，所有人開啟都一致
+  document.getElementById('nb-url').value = DEFAULT_NOTEBOOK_URL;
+  updateNotebookBtn();
+}
+
+function saveNotebookUrl(){
+  // 網址已內建於程式碼，此功能保留為顯示確認用
+  const el = document.getElementById('nb-result');
+  el.style.display='block';
+  el.textContent = '✅ 連結已套用';
+  setTimeout(()=>el.style.display='none', 3000);
+  showT('✅ NotebookLM 連結已套用','ok');
+}
+
+function openNotebook(){
+  const url = DEFAULT_NOTEBOOK_URL || document.getElementById('nb-url').value.trim();
+  if(!url){ showT('請先貼入 NotebookLM 連結','warn'); return; }
+  window.open(url, '_blank');
+}
+
+function updateNotebookBtn(){
+  const has = !!DEFAULT_NOTEBOOK_URL;
+  const btn = document.getElementById('nb-open-btn');
+  if(btn){
+    btn.style.opacity = has ? '1' : '0.5';
+    btn.disabled = !has;
+  }
+}
+function goTab(name){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+name).classList.add('on');
+  const idx={search:0,dash:1,records:2,notebook:3,guide:4}[name];
+  document.querySelectorAll('.tab')[idx].classList.add('on');
+  if(name==='dash') renderDash();
+  if(name==='records'){ renderKBStats(); renderList(); }
+  if(name==='notebook') initNotebook();
+}
+
+// ═══════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════
+function renderQTags(){
+  const all=[]; records.forEach(r=>(r.tags||[]).forEach(t=>{if(!all.includes(t))all.push(t);}));
+  document.getElementById('qtags').innerHTML=all.slice(0,8).map(t=>`<span class="qtag" onclick="qs('${esc(t)}')">${esc(t)}</span>`).join('');
+}
+function qs(t){ document.getElementById('ai-q').value=t; doSearch(); }
+
+function doSearch(){
+  const q=document.getElementById('ai-q').value.trim(); if(!q) return;
+  const hits=search(q); renderSR(hits,q); doAI(q,hits);
+}
+function search(q){
+  const ws=q.toLowerCase().split(/\s+/);
+  return records.map(r=>{
+    const tx=[r.issue,r.errorCode,r.cause,r.solution,...(r.tags||[])].join(' ').toLowerCase();
+    return {...r,score:ws.reduce((s,w)=>s+(tx.includes(w)?1:0),0)};
+  }).filter(r=>r.score>0).sort((a,b)=>b.score-a.score);
+}
+function hl(text,q){
+  if(!text) return '';
+  let out=esc(text);
+  q.split(/\s+/).forEach(w=>{if(w.length<1)return;out=out.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>`<mark>${m}</mark>`);});
+  return out;
+}
+function renderSR(hits,q){
+  const lbl=document.getElementById('sr-lbl'),con=document.getElementById('sr-list');
+  lbl.style.display='block'; lbl.textContent=hits.length?`找到 ${hits.length} 筆相關紀錄`:'知識庫無相符紀錄，AI 將根據通用知識回答';
+  con.innerHTML=hits.map(r=>rcHTML(r,q)).join('');
+}
+async function doAI(q,hits){
+  const box=document.getElementById('ai-box'),bd=document.getElementById('ai-bd'),src=document.getElementById('ai-src');
+  box.style.display='block'; bd.className='ai-bd'; bd.textContent='⏳ AI 分析中...'; src.textContent='';
+  const ctx=hits.slice(0,5).map((r,i)=>`[${i+1}] 問題:${r.issue} ${r.errorCode?'(代碼:'+r.errorCode+')':''} 嚴重:${r.severity||'一般'} 原因:${r.cause||'未記錄'} 解決:${r.solution||'未記錄'} 狀態:${statusZH(r.status)}`).join('\n');
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,
+        system:`你是實驗室 AI 助手，用繁體中文回答。知識庫：\n${ctx||'（無相關紀錄）'}`,
+        messages:[{role:'user',content:q}]})});
+    const data=await resp.json();
+    bd.textContent=data.content?.map(c=>c.text||'').join('')||'（無回應）';
+    src.textContent=hits.length?`參考 ${Math.min(hits.length,5)} 筆`:'通用知識';
+  }catch(e){
+    bd.textContent=hits.length?`原因：${hits[0].cause||'未記錄'}\n解決：${hits[0].solution||'請聯絡相關人員'}`:'知識庫無相關紀錄。';
+    src.textContent='本機模式';
+  }
+}
+
+// ═══════════════════════════════════════
+// RECORDS
+// ═══════════════════════════════════════
+function stLbl(s){return{solved:'已解決',pending:'待處理',reviewing:'確認中'}[s]||s;}
+function stCls(s){return{solved:'bx-g',pending:'bx-a',reviewing:'bx-b'}[s]||'bx-gr';}
+
+function rcHTML(r,q=''){
+  const sevColor={'緊急':'#c0392b','一般':'#a06600','輕微':'#2a7a4a'}[r.severity]||'#666';
+  const sevBg={'緊急':'#fdecea','一般':'#fff8e6','輕微':'#e8f5ee'}[r.severity]||'#f0efea';
+  const sevIcon={'緊急':'🔴','一般':'🟡','輕微':'🟢'}[r.severity]||'';
+  return `<div class="rc">
+    <div class="rc-top">
+      <div style="flex:1;min-width:0">
+        <div class="rc-title">
+          ${r.errorCode?`<span class="bx" style="background:#f0efea;color:#666;font-family:monospace">${esc(r.errorCode)}</span> `:''}
+          ${r.severity?`<span class="bx" style="background:${sevBg};color:${sevColor}">${sevIcon} ${r.severity}</span> `:''}
+          ${hl(r.issue||'',q)}
+        </div>
+        <div class="rc-meta">📅 ${formatDate(r.date)} · 👤 ${esc(r.reporter||'')}</div>
+      </div>
+      <span class="bx ${stCls(r.status)}">${stLbl(r.status)}</span>
+    </div>
+    <div class="rc-body">
+      ${r.cause?`<div class="fld"><span class="fl2">原因</span><span class="fv">${hl(r.cause,q)}</span></div>`:''}
+      ${r.solution?`<div class="fld"><span class="fl2">解決</span><span class="fv">${hl(r.solution,q)}</span></div>`:'<div style="font-size:12px;color:#bbb;margin-top:3px">⚠️ 尚無處理紀錄</div>'}
+      ${r.sop_doc?`<div class="fld"><span class="fl2">📎 文件</span><span class="fv">${r.sop_doc.startsWith('http')?`<a href="${esc(r.sop_doc)}" target="_blank" style="color:var(--blue)">${esc(r.sop_doc)}</a>`:`<span style="color:var(--blue)">${esc(r.sop_doc)}</span>`}</span></div>`:''}
+      ${(r.tags||[]).length?`<div class="tag-row">${r.tags.map(t=>`<span class="tag" onclick="qs('${esc(t)}')">${esc(t)}</span>`).join('')}</div>`:''}
+    </div>
+    <div class="rc-acts">
+      <button class="btn sm" onclick="editRecord('${r.id}')">✏️ 編輯</button>
+      <button class="btn sm r" onclick="delRecord('${r.id}')">🗑 刪除</button>
+    </div>
+  </div>`;
+}
+
+function renderKBStats(){
+  const sl=records.filter(r=>r.status==='solved').length,pe=records.filter(r=>r.status==='pending').length,rv=records.filter(r=>r.status==='reviewing').length;
+  document.getElementById('kb-stats').innerHTML=`
+    <div class="stat"><div class="stat-n" style="color:var(--blue)">${records.length}</div><div class="stat-l">總紀錄</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--grn)">${sl}</div><div class="stat-l">已解決</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--amb)">${pe}</div><div class="stat-l">待處理</div></div>
+    <div class="stat"><div class="stat-n" style="color:var(--tx3)">${rv}</div><div class="stat-l">確認中</div></div>`;
+  updateDashBadge();
+}
+function renderList(){
+  const btns=[['all','全部'],['solved','已解決'],['pending','待處理'],['reviewing','確認中']];
+  document.getElementById('flt-row').innerHTML=btns.map(([v,l])=>`<button class="flt${v===kbFilter?' on':''}" onclick="setFlt('${v}')">${l}</button>`).join('');
+  const filtered=kbFilter==='all'?records:records.filter(r=>r.status===kbFilter);
+  document.getElementById('kb-list').innerHTML=filtered.length?filtered.map(r=>rcHTML(r)).join(''):'<div style="text-align:center;padding:2rem;color:var(--tx3)">尚無紀錄</div>';
+}
+function setFlt(v){ kbFilter=v; renderList(); }
+
+// ─── Add/Edit form ─────────────────────────
+function toggleAdd(){
+  const p=document.getElementById('add-panel');
+  if(p.style.display==='block'){ closeAdd(); return; }
+  editId=null; clearForm(); document.getElementById('add-title').textContent='➕ 新增紀錄';
+  p.style.display='block'; p.scrollIntoView({behavior:'smooth'});
+}
+function closeAdd(){ document.getElementById('add-panel').style.display='none'; editId=null; }
+
+function clearForm(){
+  document.getElementById('f-date').value=today();
+  ['f-reporter','f-issue','f-errcode','f-cause','f-solution','f-sop'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-status').value='待處理';
+  document.getElementById('f-severity').value='一般';
+  _tags=[]; syncChips();
+}
+function editRecord(id){
+  const r=records.find(x=>String(x.id)===String(id)); if(!r) return;
+  editId=id;
+  document.getElementById('f-date').value=r.date||today();
+  document.getElementById('f-reporter').value=r.reporter||'';
+  document.getElementById('f-issue').value=r.issue||'';
+  document.getElementById('f-errcode').value=r.errorCode||'';
+  document.getElementById('f-severity').value=r.severity||'一般';
+  document.getElementById('f-status').value=statusZH(r.status);
+  document.getElementById('f-cause').value=r.cause||'';
+  document.getElementById('f-solution').value=r.solution||'';
+  document.getElementById('f-sop').value=r.sop_doc||'';
+  _tags=parseTags(r.tags); syncChips();
+  document.getElementById('add-title').textContent='✏️ 編輯紀錄';
+  document.getElementById('add-panel').style.display='block';
+  document.getElementById('add-panel').scrollIntoView({behavior:'smooth'});
+  goTab('records');
+}
+async function saveRecord(){
+  const issue=document.getElementById('f-issue').value.trim();
+  if(!issue){ alert('請填寫問題描述'); return; }
+  const r={
+    id:editId||('R'+Date.now()),
+    date:document.getElementById('f-date').value||today(),
+    reporter:document.getElementById('f-reporter').value.trim()||'匿名',
+    issue,
+    errorCode:document.getElementById('f-errcode').value.trim(),
+    severity:document.getElementById('f-severity').value,
+    cause:document.getElementById('f-cause').value.trim(),
+    solution:document.getElementById('f-solution').value.trim(),
+    status:normalizeStatus(document.getElementById('f-status').value),
+    tags:[..._tags],
+    sop_doc:document.getElementById('f-sop').value.trim(),
+  };
+  if(editId){ const i=records.findIndex(x=>String(x.id)===String(editId)); records[i]=r; pushToSheets('kb_update',r); }
+  else{ records.unshift(r); pushToSheets('kb_add',r); }
+  saveLocal(); closeAdd(); renderKBStats(); renderList(); renderQTags();
+  showT(editId?'✅ 已更新':'✅ 新增成功','ok');
+}
+async function delRecord(id){
+  if(!confirm('確定刪除？')) return;
+  records=records.filter(x=>String(x.id)!==String(id));
+  saveLocal(); deleteFromSheets(id); renderKBStats(); renderList(); renderQTags(); showT('🗑 已刪除','');
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.addEventListener('click',e=>{
+    const bar=document.getElementById('chip-bar');
+    const dd=document.getElementById('chip-dd');
+    if(bar&&dd&&!bar.contains(e.target)&&!dd.contains(e.target)) dd.style.display='none';
+  });
+  initTagDD();
+});
+
+// ─── Tag chips ─────────────────────────────
+function initTagDD(){
+  const list=document.getElementById('tag-list');
+  list.innerHTML=PRESET_TAGS.map(t=>`<span class="tag-opt" data-tag="${t}" onclick="toggleTag('${t}',this)">${t}</span>`).join('');
+}
+function toggleTagDD(){
+  const dd=document.getElementById('chip-dd');
+  dd.style.display=dd.style.display==='none'||!dd.style.display?'block':'none';
+}
+function filterTags(q){
+  document.querySelectorAll('#tag-list .tag-opt').forEach(el=>{
+    el.style.display=q&&!el.dataset.tag.includes(q)?'none':'inline-block';
+  });
+}
+function toggleTag(tag,el){
+  const i=_tags.indexOf(tag);
+  if(i>=0){ _tags.splice(i,1); el.classList.remove('sel'); }
+  else{ _tags.push(tag); el.classList.add('sel'); }
+  syncChips();
+}
+function addCustomTag(val){
+  if(val&&!_tags.includes(val)){ _tags.push(val); syncChips(); }
+}
+function removeTag(tag){
+  _tags=_tags.filter(t=>t!==tag); syncChips();
+  document.querySelectorAll('#tag-list .tag-opt').forEach(el=>{ if(el.dataset.tag===tag) el.classList.remove('sel'); });
+}
+function syncChips(){
+  const chips=document.getElementById('chip-chips'),ph=document.getElementById('chip-ph');
+  chips.innerHTML=_tags.map(t=>`<span class="chip">${t}<span class="chip-x" onclick="event.stopPropagation();removeTag('${t.replace(/'/g,"\\'")}')">✕</span></span>`).join('');
+  ph.style.display=_tags.length?'none':'inline';
+  document.getElementById('f-tags').value=_tags.join(',');
+}
+
+// ═══════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════
+function renderDash(){
+  const pend=records.filter(r=>r.status==='pending').sort((a,b)=>a.date<b.date?-1:1);
+  const rev=records.filter(r=>r.status==='reviewing').sort((a,b)=>a.date<b.date?-1:1);
+  document.getElementById('d-stats').innerHTML=`
+    <div class="ds ds-p"><div style="font-size:24px">🔴</div><div><div class="ds-n">${pend.length}</div><div class="ds-l">待處理</div></div></div>
+    <div class="ds ds-r"><div style="font-size:24px">🔵</div><div><div class="ds-n">${rev.length}</div><div class="ds-l">確認中</div></div></div>
+    <div class="ds ds-a"><div style="font-size:24px">📋</div><div><div class="ds-n">${pend.length+rev.length}</div><div class="ds-l">須處理</div></div></div>`;
+  const now=new Date(); document.getElementById('d-time').textContent=`最後更新 ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+  document.getElementById('d-pc').textContent=pend.length;
+  document.getElementById('d-rc').textContent=rev.length;
+  document.getElementById('d-plist').innerHTML=pend.length?pend.map(dashCard).join(''):'<div style="color:var(--tx3);text-align:center;padding:1.5rem;background:#f9f9f7;border-radius:8px">✅ 目前沒有待處理</div>';
+  document.getElementById('d-rlist').innerHTML=rev.length?rev.map(dashCard).join(''):'<div style="color:var(--tx3);text-align:center;padding:1.5rem;background:#f9f9f7;border-radius:8px">✅ 目前沒有確認中</div>';
+}
+function dashCard(r){
+  const days=Math.floor((Date.now()-new Date(r.date).getTime())/86400000);
+  const ag=days<=3?['ago-u',`${days||'今'}天前`]:days<=7?['ago-w',`${days}天前`]:['ago-n',`${days}天前`];
+  const sevIcon={'緊急':'🔴','一般':'🟡','輕微':'🟢'}[r.severity]||'';
+  return `<div class="dc">
+    <div class="dc-l">
+      <div style="margin-bottom:4px">
+        ${r.errorCode?`<span class="bx" style="background:#f0efea;color:#666;font-family:monospace;font-size:10px">${esc(r.errorCode)}</span> `:''}
+        ${r.severity?`<span style="font-size:11px">${sevIcon} ${r.severity}</span>`:''}
+      </div>
+      <div class="dc-i">${esc(r.issue||'')}</div>
+      <div class="dc-m">📅 ${formatDate(r.date)} · 👤 ${esc(r.reporter||'')}${r.cause?` · 📌 ${esc(r.cause.slice(0,20))}${r.cause.length>20?'...':''}`:'<span style="color:var(--amb)"> · ⚠️原因未填</span>'}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0">
+      <span class="ago ${ag[0]}">${ag[1]}</span>
+      <button class="btn sm p" onclick="editRecord('${r.id}')">✏️ 處理</button>
+    </div>
+  </div>`;
+}
+function updateDashBadge(){
+  const n=records.filter(r=>r.status==='pending'||r.status==='reviewing').length;
+  const btn=document.getElementById('t-dash');
+  const ex=btn.querySelector('.tab-badge'); if(ex) ex.remove();
+  if(n>0){const b=document.createElement('span');b.className='tab-badge';b.textContent=n;btn.appendChild(b);}
+}
+
+// ═══════════════════════════════════════
+// CSV IMPORT
+// ═══════════════════════════════════════
+function importCSV(){
+  const raw=document.getElementById('csv-inp').value.trim(); if(!raw){alert('請貼入 CSV');return;}
+  const lines=raw.split('\n').filter(Boolean); if(lines.length<2){alert('需包含標題列與資料');return;}
+  function pr(l){const r=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'&&!q)q=true;else if(ch==='"'&&q)q=false;else if(ch===','&&!q){r.push(c.trim());c='';}else c+=ch;}r.push(c.trim());return r;}
+  const hdrs=pr(lines[0]).map(h=>h.toLowerCase().trim());
+  const ci={
+    date:hdrs.findIndex(h=>h.includes('日期')),
+    rep:hdrs.findIndex(h=>h.includes('通報人')||h.includes('回報人')),
+    iss:hdrs.findIndex(h=>h.includes('問題描述')),
+    err:hdrs.findIndex(h=>h.includes('錯誤代碼')||h.includes('代碼')),
+    sev:hdrs.findIndex(h=>h.includes('嚴重程度')||h.includes('嚴重')),
+    cau:hdrs.findIndex(h=>h.includes('原因')),
+    sol:hdrs.findIndex(h=>h.includes('解決方案')||h.includes('處理方式')),
+    sta:hdrs.findIndex(h=>h.includes('狀態')),
+    tag:hdrs.findIndex(h=>h.includes('標籤')),
+    doc:hdrs.findIndex(h=>h.includes('文件')||h.includes('連結'))
+  };
+  let cnt=0;
+  lines.slice(1).forEach(line=>{
+    const c=pr(line);
+    const r={
+      id:'CSV'+Date.now()+Math.random().toString(36).slice(2,7),
+      date:ci.date>=0?c[ci.date]:'',
+      reporter:ci.rep>=0?c[ci.rep]:'匯入',
+      issue:ci.iss>=0?c[ci.iss]:'（未填）',
+      errorCode:ci.err>=0?c[ci.err]:'',
+      severity:ci.sev>=0?c[ci.sev]:'一般',
+      cause:ci.cau>=0?c[ci.cau]:'',
+      solution:ci.sol>=0?c[ci.sol]:'',
+      status:normalizeStatus(ci.sta>=0?c[ci.sta]:''),
+      sop_doc:ci.doc>=0?c[ci.doc]:'',
+      tags:parseTags(ci.tag>=0?c[ci.tag]:'')
+    };
+    if(r.issue&&r.issue!=='（未填）'){records.unshift(r);cnt++;}
+  });
+  saveLocal(); renderKBStats(); renderList();
+  const ok=document.getElementById('csv-ok'); ok.style.display='block'; ok.textContent=`✓ 匯入 ${cnt} 筆`;
+  setTimeout(()=>ok.style.display='none',4000);
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function today(){ return new Date().toISOString().split('T')[0]; }
+function formatDate(d){ if(!d) return ''; const s=String(d); const m=s.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`; const dt=new Date(s); return isNaN(dt)?s:`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showT(msg,type){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.className='toast'+(type?' '+type:''); t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+function exportJSON(){
+  const b=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kb_backup_'+today()+'.json';a.click();
+}
+function clearCache(){ if(confirm('確定清除？')){localStorage.removeItem(SK);records=[];saveLocal();renderKBStats();renderList();showT('已清除','warn');} }
+
+// ═══════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════
+function boot(){
+  loadLocal();
+  // 直接使用寫死在程式碼的 DEFAULT_GAS_URL，確保所有使用者連線相同試算表
+  gasUrl = DEFAULT_GAS_URL || localStorage.getItem(GAS_KEY) || '';
+  if(gasUrl){
+    document.getElementById('gas-inp').value=gasUrl;
+    document.getElementById('setup-box').style.display='none';
+    document.getElementById('sb-sync').style.display='inline-flex';
+    setSB('sync','連線中…');
+    testGAS();
+  } else {
+    document.getElementById('not-connected-banner').style.display='block';
+  }
+  renderKBStats(); renderList(); renderQTags(); updateDashBadge();
+}
+boot();
+</script>
+
+
+</body></html>

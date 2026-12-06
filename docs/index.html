@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>實驗室與業務自動化工具箱｜示範網站</title>
+<meta name="description" content="用 Google Apps Script、Google 試算表、單一 HTML 和 AI 做的實驗室與業務自動化工具：4 套主打工具、2 個 AI 工作流範例，每個都有一兩分鐘的介紹影片，也都可以直接在瀏覽器試玩。">
+<style>
+  /* 三個主色：深藍（重點、按鈕）、墨灰（文字）、米白（底色）；淺色一律由深藍調淡 */
+  :root {
+    --blue: #185fa5;
+    --ink: #22303c;
+    --paper: #f7f5f0;
+    --blue-tint: #e6eef6;
+    --ink-soft: #4d5a66;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.75 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.35; margin: 0 0 12px; }
+  .lead { font-size: 17px; color: var(--ink-soft); margin: 0 0 28px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 40px; padding: 0; list-style: none; }
+  .stats li { background: var(--blue-tint); border-radius: 10px; padding: 12px 16px; flex: 1 1 200px; }
+  .stats b { display: block; font-size: 20px; color: var(--blue); }
+  h2 { font-size: 22px; margin: 56px 0 8px; }
+  .section-lead { color: var(--ink-soft); margin: 0 0 20px; }
+  .tool { background: #fff; border: 1px solid var(--blue-tint); border-radius: 14px; overflow: hidden; margin: 0 0 28px; }
+  .tool video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); }
+  .tool .body { padding: 20px 22px 22px; }
+  .tool h3 { font-size: 19px; margin: 0 0 4px; }
+  .tool .tag { font-size: 13px; color: var(--ink-soft); margin: 0 0 10px; }
+  .tool p { margin: 0 0 14px; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.ghost { color: var(--blue); border: 1px solid var(--blue); }
+  .note { font-size: 14px; color: var(--ink-soft); background: #fff; border-left: 3px solid var(--blue); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--ink-soft); }
+  a { color: var(--blue); }
+  @media (max-width: 560px) { h1 { font-size: 25px; } main { padding-top: 32px; } .tool .body { padding: 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>實驗室與業務自動化工具箱</h1>
+  <p class="lead">我在基因檢測實驗室擔任 PM 時，用 Google Apps Script、Google 試算表、單一 HTML 檔和 AI 做的工作小工具。不用架伺服器、不用買軟體，把每天重複又容易出錯的事交給電腦。每個工具都有一兩分鐘的介紹影片。</p>
+
+  <ul class="stats">
+    <li><b>每月 2–3 小時的手工排班</b>改成按一下自動排、再拖拉微調</li>
+    <li><b>4 套主打＋2 個 AI 工作流</b>排班、問題知識庫、文獻摘要、名片機器人；晨間簡報、雲端整理</li>
+    <li><b>0 元伺服器</b>資料放 Google 試算表，網頁放免費靜態空間</li>
+  </ul>
+
+  <h2>主打工具</h2>
+  <p class="section-lead">照實驗室與業務的實際流程量身打造。每一個都可以直接在瀏覽器試玩。</p>
+
+  <article class="tool" id="scheduler">
+    <video controls preload="none" playsinline poster="videos/scheduler.jpg" src="videos/scheduler.mp4" aria-label="排班系統介紹影片"></video>
+    <div class="body">
+      <h3>📅 Lab 排班系統</h3>
+      <p class="tag">單檔 HTML ＋ Apps Script ＋ 試算表</p>
+      <p>同時顧到人員等級、休假、實驗前後順序、共用儀器容量，自動排出整個月的班，再用拖拉微調。</p>
+      <div class="actions">
+        <a class="btn primary" href="scheduler/">試玩排班系統</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/01-lab-scheduler">看安裝說明與程式碼</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="qa-knowledge-base">
+    <video controls preload="none" playsinline poster="videos/qa-knowledge-base.jpg" src="videos/qa-knowledge-base.mp4" aria-label="問題知識庫介紹影片"></video>
+    <div class="body">
+      <h3>🔍 Lab 問題知識庫</h3>
+      <p class="tag">單檔 HTML ＋ Apps Script ＋ 試算表</p>
+      <p>儀器出問題先搜尋，沒有就新增一筆，下一個人就不用重查。待辦頁會自動算每個問題等了幾天，原因還沒填的會標出來。</p>
+      <div class="actions">
+        <a class="btn primary" href="qa-knowledge-base/">試玩問題知識庫</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/02-lab-qa-knowledge-base">看安裝說明與程式碼</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="literature-digest">
+    <video controls preload="none" playsinline poster="videos/literature-digest.jpg" src="videos/literature-digest.mp4" aria-label="文獻與新聞摘要介紹影片"></video>
+    <div class="body">
+      <h3>📚 知識中心：文獻與新聞 AI 摘要</h3>
+      <p class="tag">Apps Script ＋ Gemini API ＋ RSS（需要 Google 帳號才能運作）</p>
+      <p>定時自動抓 PubMed 文獻、產業新聞和政府標案，用 AI 寫成中文摘要，業務不用自己讀原文。</p>
+      <div class="actions">
+        <a class="btn primary" href="literature-digest/">試玩文獻與新聞摘要</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/03-knowledge-hub">看安裝說明與程式碼</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="business-card-bot">
+    <video controls preload="none" playsinline poster="videos/business-card-bot.jpg" src="videos/business-card-bot.mp4" aria-label="名片 LINE 機器人介紹影片"></video>
+    <div class="body">
+      <h3>💬 名片辨識 LINE 機器人</h3>
+      <p class="tag">Apps Script ＋ LINE Messaging API（需要 LINE 官方帳號才能運作；核心辨識程式沒有公開）</p>
+      <p>在 LINE 拍名片就存進共用資料庫，同事離職也不會斷了聯絡人。</p>
+      <div class="actions">
+        <a class="btn primary" href="business-card-bot/">試玩名片機器人</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/06-business-card-line-bot">看安裝說明與程式碼</a>
+      </div>
+    </div>
+  </article>
+
+  <h2>AI 工作流範例</h2>
+  <p class="section-lead">這兩件事現在可以直接交給 AI 助理做。重點是怎麼替 AI 定規則，以及什麼時候該用程式、什麼時候交給 AI。</p>
+
+  <article class="tool" id="morning-briefing">
+    <video controls preload="none" playsinline poster="videos/morning-briefing.jpg" src="videos/morning-briefing.mp4" aria-label="晨間簡報介紹影片"></video>
+    <div class="body">
+      <h3>☀️ 晨間行政簡報</h3>
+      <p class="tag">Claude 排程任務 ＋ Gmail／日曆</p>
+      <p>每天早上整理信件和行程，列出今天要回的信、要準備的會議。規則寫清楚：AI 只能擬草稿，不能自己寄信或改行事曆。</p>
+      <div class="actions">
+        <a class="btn primary" href="morning-briefing/">試玩晨間簡報</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/04-morning-admin-briefing">看給 AI 的指令與規則</a>
+      </div>
+    </div>
+  </article>
+
+  <article class="tool" id="drive-organizer">
+    <video controls preload="none" playsinline poster="videos/drive-organizer.jpg" src="videos/drive-organizer.mp4" aria-label="雲端資料夾整理介紹影片"></video>
+    <div class="body">
+      <h3>🗂 雲端資料夾整理</h3>
+      <p class="tag">程式版（Apps Script）或直接交給 AI</p>
+      <p>程式版照你定的規則列出整理建議，搬之前先預覽、可以復原，檔案權限一直留在自己的 Google 帳號。一般整理也可以直接交給 AI。</p>
+      <div class="actions">
+        <a class="btn primary" href="drive-organizer/">試玩資料夾整理</a>
+        <a class="btn ghost" href="https://github.com/lewiseaxe/lab-office-automation-toolkit/tree/main/05-drive-shortcut-manager">看安裝說明與程式碼</a>
+      </div>
+    </div>
+  </article>
+
+  <h2>關於示範版與影片</h2>
+  <p class="note">影片和試玩版用的都是虛構資料，實驗、產品、儀器名稱都換成了代稱。試玩版不連任何後端，資料只存在你自己的瀏覽器裡；需要 LINE、Gmail 或 AI 的部分是模擬出來的畫面。公司、院所、同仁名稱都已改成佔位詞。</p>
+
+  <footer>
+    作者：Yu Chuan (Vicky) Wu ・ 程式碼：<a href="https://github.com/lewiseaxe/lab-office-automation-toolkit">GitHub</a>（MIT 授權）
+  </footer>
+</main>
+</body>
+</html>
