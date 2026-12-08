@@ -45,7 +45,7 @@ Take a photo of a business card in LINE and it is recognized automatically and s
 | `GEMINI_API_KEY` | (Required) Gemini API key; see [the 03 README](../03-knowledge-hub/README.md) for how to get one |
 | `LINE_CHANNEL_TOKEN` | Channel access token (long-lived) for the LINE Messaging API |
 | `LINE_WEBHOOK_KEY` | A random string of your choice; the webhook URL is written as `.../exec?key=<this string>` |
-| `ACCESS_CODE` | (Must be set) The access code colleagues enter on first use; without it, anyone with the URL can read and write the whole card database |
+| `ACCESS_CODE` | (Must be set) The access code colleagues enter on first use; without it, the web page refuses all reads and writes |
 | `RICHMENU_IMAGE_ID` | (Only needed when creating the menu from code) the Drive file ID of the menu image |
 | `DAILY_LIMIT` | (Optional, default 200) maximum recognitions per day, to protect the free quota |
 | `GEMINI_MODEL` | (Optional) the Gemini model to use; the default in the code is used if empty |
@@ -55,6 +55,13 @@ Take a photo of a business card in LINE and it is recognized automatically and s
 `VCF_SECRET` does not need to be set; the script creates it the first time a contact card is generated.
 
 Keep keys and the access code only in Script Properties. Do not write them into the code, and do not show them in tutorial videos or screenshots.
+
+## Security settings (required)
+
+- **Always set `ACCESS_CODE`**: without it, the desktop web page refuses all reads and writes. Share the code only with colleagues.
+- **Keep keys (Gemini, LINE) only in Script Properties**. Never write them into the code or `Index.html`.
+- **URLs work like keys**: never post the web page URL or the webhook URL with `key=` publicly.
+- `setupRichMenu` / `removeRichMenu` only run when the deploying account starts them from the editor; people on the web page cannot call them.
 
 ## Installation overview
 

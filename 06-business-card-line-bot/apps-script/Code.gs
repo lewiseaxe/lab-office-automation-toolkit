@@ -4,7 +4,7 @@
  *
  * 需要在「專案設定 → 指令碼屬性」設定：
  *   GEMINI_API_KEY  （必填）
- *   ACCESS_CODE     （強烈建議）通行碼，沒填則任何有連結的人都能讀寫
+ *   ACCESS_CODE     （必填）通行碼，沒填則網頁一律拒絕讀寫
  *   DAILY_LIMIT     （選填，預設 200）每日辨識次數上限，保護免費額度
  *   GEMINI_MODEL    （選填，預設 gemini-3.5-flash-lite）
  *   SHEET_ID        （選填，獨立專案時才需要；試算表內建的指令碼不用填）
@@ -46,7 +46,8 @@ function doGet(e) {
 function getConfig() {
   var email = '';
   try { email = Session.getActiveUser().getEmail() || ''; } catch (e) {}
-  return { needCode: !!prop_('ACCESS_CODE', ''), email: email, tags: tagList_() };
+  // 一律要求通行碼：沒設 ACCESS_CODE 時，輸入任何通行碼都會收到「尚未設定通行碼」的說明
+  return { needCode: true, email: email, tags: tagList_() };
 }
 
 /* ---------- 標籤 ---------- */
@@ -132,9 +133,11 @@ function prop_(k, d) {
   return (v === null || v === '') ? d : v;
 }
 
+/** 沒設 ACCESS_CODE 時一律拒絕（跟 Notes.gs 的 checkCode_ 一致），避免網址外流就被任何人讀寫 */
 function checkAccess_(code) {
   var need = prop_('ACCESS_CODE', '');
-  if (need && String(code || '') !== need) throw new Error('通行碼錯誤');
+  if (!need) throw new Error('尚未設定通行碼：請架設的人到 Apps Script「專案設定 → 指令碼屬性」新增 ACCESS_CODE，設定前一律拒絕讀寫');
+  if (String(code || '') !== need) throw new Error('通行碼錯誤');
 }
 
 function ss_() {

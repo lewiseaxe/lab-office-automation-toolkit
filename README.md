@@ -59,6 +59,12 @@ python tools/build_demo.py
 4. Secrets (Gemini API key, LINE token) **always go in "Project Settings → Script Properties"**. Do not write them in the code.
 5. "Deploy → New deployment → Web app", get the `/exec` URL, and paste it into `DEFAULT_GAS_URL` in the front-end HTML.
 
+## Security settings (required)
+
+- **Set an access code**: for 01 Lab Scheduler, 02 Lab Q&A Knowledge Base and 06 Business Card LINE Bot, add `ACCESS_CODE` under "Project Settings → Script Properties". Without it, the back end refuses all reads and writes. 03 has no access code; when you deploy it, always set "Execute as" to "Me".
+- **Keep keys only in Script Properties**. Never write them into the code or the web page HTML; anyone can read the page source.
+- **URLs work like keys**: share `/exec` URLs, page URLs and webhook URLs only with the people who need them, and never post them publicly.
+
 ## About this public version
 
 This is a public version prepared from the internal version that is actually in use. It has been de-identified:

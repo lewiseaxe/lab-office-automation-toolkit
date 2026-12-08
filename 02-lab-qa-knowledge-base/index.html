@@ -211,6 +211,7 @@ mark{background:#fff3b0;border-radius:2px;padding:0 2px}
           <li>類型:<strong>網頁應用程式</strong></li>
           <li>執行身分:<strong>我 (你的 Gmail)</strong></li>
           <li>誰可以存取:<strong>所有人</strong> (不是「所有已登入的人」)</li>
+          <li><strong>必做</strong>:左側「專案設定」→「指令碼屬性」新增 <code>ACCESS_CODE</code>(通行碼),沒設定會拒絕所有讀寫</li>
         </ul>
         </div>
       </div>
@@ -236,7 +237,7 @@ mark{background:#fff3b0;border-radius:2px;padding:0 2px}
       🌐 <strong>公開部署提示 (要放公開網址)</strong>:
       <ul style="margin:4px 0 0 18px;padding:0">
         <li>本網頁可放在 Zeabur、Netlify、Vercel、GitHub Pages 等<strong>靜態網站服務</strong></li>
-        <li>GAS「存取設為所有人」後,<strong>任何人開啟本網頁都能操作</strong></li>
+        <li>GAS「存取設為所有人」後,網址等同鑰匙;<strong>要輸入通行碼(ACCESS_CODE)才能讀寫</strong>,通行碼只給同事</li>
         <li>網址儲存在<strong>各自瀏覽器</strong>,不同人開啟需各自貼入網址</li>
         <li>若想讓所有使用者共用同一連線,<strong>在 HTML 程式碼最上方修改 <code>DEFAULT_GAS_URL</code></strong>變數,大家開啟就自動連線</li>
       </ul>
@@ -634,15 +635,36 @@ async function testGAS(){
   }
 }
 
-async function gasCall(action, payload={}){
-  if(!gasUrl) throw new Error('尚未設定 GAS 網址');
-  const isRead=['kb_read','ping'].includes(action);
-  const url=isRead?`${gasUrl}?action=${action}`:gasUrl;
-  const opts=isRead?{method:'GET'}:{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...payload})};
-  const r=await fetch(url,opts);
+// 通行碼：第一次使用時詢問，存在這台瀏覽器；錯了就清掉重新詢問
+const ACCESS_KEY='lab_kb_access_code';
+let accessPromptCancelled=false;
+function getAccessCode(hint){
+  let c=localStorage.getItem(ACCESS_KEY)||'';
+  if(!c && !accessPromptCancelled){
+    c=(prompt((hint||'')+'請輸入通行碼（向架設這個知識庫的人索取）')||'').trim();
+    if(c) localStorage.setItem(ACCESS_KEY,c); else accessPromptCancelled=true;
+  }
+  return c;
+}
+
+async function gasCall(action, payload={}, retried=false){
+  if(!gasUrl || gasUrl.includes('YOUR_DEPLOYMENT_ID')) throw new Error('尚未設定 GAS 網址');
+  const code=getAccessCode(retried?'通行碼錯誤。':'');
+  if(!code) throw new Error('需要通行碼，請重新整理頁面後輸入');
+  // 一律用 POST，通行碼放在內文，不放進網址
+  const opts={method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,...payload,code})};
+  const r=await fetch(gasUrl,opts);
   if(!r.ok) throw new Error('HTTP '+r.status);
   const txt=await r.text();
-  try{ return JSON.parse(txt); }catch(e){ throw new Error('非 JSON: '+txt.slice(0,100)); }
+  let d;
+  try{ d=JSON.parse(txt); }catch(e){ throw new Error('非 JSON: '+txt.slice(0,100)); }
+  if(d && (d.auth==='bad_code'||d.auth==='missing_code')){
+    if(localStorage.getItem(ACCESS_KEY)===code) localStorage.removeItem(ACCESS_KEY);
+    if(!retried) return gasCall(action,payload,true);
+    throw new Error(d.error||'通行碼錯誤');
+  }
+  if(d && d.auth==='not_configured') throw new Error(d.error);
+  return d;
 }
 
 function startSync(){ if(syncIv)clearInterval(syncIv); syncIv=setInterval(pullSheets,30000); }

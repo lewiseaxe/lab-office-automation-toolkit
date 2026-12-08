@@ -46,12 +46,18 @@ Sales and marketing have to digest large volumes of medical literature and marke
    3. If you don't see a key, click **Create API key**. If you already have a Google Cloud account, no default project is created: import a project first under Dashboard → Projects → Import projects, then create the key on the API Keys page.
    4. Copy the key and go on to the next step.
    > Treat the key like a password: never paste it into code, a spreadsheet or GitHub. If it leaks, create a new key, switch to it, then disable the old one. The free tier has usage limits and some projects need verification before they can use it; billing is only needed for the paid tier. Check the AI Studio page for the current rules.
-4. **Do not write the Gemini API key into the code**: follow `docs/安裝與升級說明.md` (in Chinese), run `setApiKey('your-key')` once to store it in Script Properties, then delete that line.
+4. **Do not write the Gemini API key into the code**: in the Apps Script editor, open "Project Settings" → "Script Properties" → add a property named `GEMINI_API_KEY` with your key as the value → save (details in `docs/安裝與升級說明.md`, in Chinese).
 5. Reload the spreadsheet → menu 「🤖 AI 分析 → ⏰ 初始化排版與排程」 (AI analysis → Initialize layout and triggers).
+
+## Security settings (required)
+
+- **Keep the key only in "Project Settings → Script Properties"**. Never write it into the code or the web page.
+- **When you deploy the web app, set "Execute as" to "Me"**, and limit access to your organization if you can. This tool has no access code; these two settings keep outsiders out. Admin functions such as sending the digest or turning triggers on and off only run when you start them yourself from the menu, the editor or a trigger.
+- **The web app URL works like a key**: share it only with colleagues who need it, and never post it publicly.
 
 ## Adapting it to your domain
 
 `Code.gs` is a generic template: product lines use the placeholders 「產品A～產品F」 (Product A to Product F), keywords are placeholder strings such as 「產品A關鍵字1」 (Product A keyword 1), and the sample RSS URLs are `example.com`.
 Before going live, search for 「產品A」, 「競品A」 (Competitor A), 「本公司的產品」 (our company's product) and `example.com`, and replace them with your own products, keywords, competitors and RSS sources.
-There are four places to change: `CONFIG.INCLUDE_KEYWORDS` (the keyword gate), `detectProductTag` / `detectBidTag` (automatic product tagging), the four AI prompts (`build...Prompt`), and the two RSS lists in `data/`.
+There are four places to change: `CONFIG.INCLUDE_KEYWORDS` (the keyword gate), `detectProductTag_` / `detectBidTag_` (automatic product tagging), the four AI prompts (`build...Prompt_`), and the two RSS lists in `data/`.
 A comparison table of free-tier and paid-tier parameters is located above `CONFIG`.

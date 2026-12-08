@@ -70,7 +70,7 @@
 
 **先換成你的產品**
 - `INCLUDE_KEYWORDS`：把「產品A關鍵字1」這類佔位字換成你的產品名、同義詞、相關技術詞（中英文都放）。
-- `detectProductTag` / `detectBidTag`：把每行的 regex 換成你的產品關鍵字，回傳的標籤名跟 RSS 設定 C 欄一致。
+- `detectProductTag_` / `detectBidTag_`：把每行的 regex 換成你的產品關鍵字，回傳的標籤名跟 RSS 設定 C 欄一致。
 - 四段 AI 提示詞：把「本公司的產品：產品A、產品B…」換成你自己的產品說明，tag 選項同步改。
 
 **文獻/新聞比例**

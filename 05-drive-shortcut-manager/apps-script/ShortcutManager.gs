@@ -79,7 +79,7 @@
  *   retryFailed()              → 只重跑失敗（❌）的列
  *   clearFailed()              → 清除所有 ❌，準備重跑
  *   runT3_renameHospitalAxis() → 把舊名稱改為「3. 院所分類軸」
- *   runT1T2_deleteResiduals()  → 刪除 3.901 / 3.902 殘留資料夾
+ *   runT1T2_deleteResiduals()  → 刪除殘留的重複院所資料夾
  *   addNewHospital()           → 新增院所資料夾（改變數後執行）
  *   addNewProduct()            → 新增品項資料夾（改變數後執行）
  */
@@ -110,7 +110,7 @@ var C58  = { fname:4, src:5, dest:6, status:7, note:8 };
 // ③ 資料夾管理變數
 // ══════════════════════════════════════════════════════════════
 
-var NEW_HOSPITAL_NUMBER = "3.127";
+var NEW_HOSPITAL_NUMBER = "3.12";
 var NEW_HOSPITAL_NAME   = "新院所名稱";
 var NEW_PRODUCT_CODE    = "53";
 var NEW_PRODUCT_NAME    = "新品項名稱";
@@ -271,7 +271,7 @@ function fixFolderName8() {
 
 /** T-3：把舊院所資料夾改名為「3. 院所分類軸」 */
 function runT3_renameHospitalAxis() {
-  var oldPath = "3. 合約_同意書_報價單(用印版)";
+  var oldPath = "3. 合約文件";
   var newName = "3. 院所分類軸";
   var f = _getFolderByPath(oldPath);
   if (!f) {
@@ -283,9 +283,9 @@ function runT3_renameHospitalAxis() {
 
 /** T-1/T-2：刪除殘留的重複院所資料夾（移到垃圾桶） */
 function runT1T2_deleteResiduals() {
-  var toDelete = ["3.901 範例診所F", "3.902 範例診所G"];
+  var toDelete = ["3.91 範例診所F", "3.92 範例診所G"];
   var parent = _getFolderByPath("3. 院所分類軸")
-             || _getFolderByPath("3. 合約_同意書_報價單(用印版)");
+             || _getFolderByPath("3. 合約文件");
   if (!parent) { Browser.msgBox("找不到院所分類軸資料夾"); return; }
   var deleted = [], notFound = [];
   for (var i = 0; i < toDelete.length; i++) {
@@ -311,7 +311,7 @@ function addNewHospital() {
     Browser.msgBox("⚠️ 已存在：" + folderName); return;
   }
   var f = parent.createFolder(folderName);
-  ["合約","同意書","報告範本","報價單","進院資料","文宣品_DM"].forEach(function(s) {
+  ["合約","同意書","報告範本","商務文件","申請文件","文宣品_DM"].forEach(function(s) {
     f.createFolder(s);
   });
   Browser.msgBox("✅ 院所建立完成：" + folderName);
@@ -325,7 +325,7 @@ function addNewProduct() {
   if (!p8 || !p21) { Browser.msgBox("找不到目標資料夾，請確認根資料夾ID"); return; }
   if (!p8.getFoldersByName(folderName).hasNext()) {
     var f8 = p8.createFolder(folderName);
-    ["同意書","報告範本","報價單","進院資料","文宣品_DM"].forEach(function(s) {
+    ["同意書","報告範本","商務文件","申請文件","文宣品_DM"].forEach(function(s) {
       f8.createFolder(s);
     });
   }
@@ -648,14 +648,14 @@ function scanForNewFiles() {
 /**
  * buildAllHospitalSubfolders()
  * 為 3. 院所分類軸 下所有院所資料夾建立標準子資料夾
- * （同意書 / 報告範本 / 報價單 / 進院資料 / 文宣品_DM / 合約）
+ * （同意書 / 報告範本 / 商務文件 / 申請文件 / 文宣品_DM / 合約）
  * 已有的子資料夾不會重複建立
  */
 function buildAllHospitalSubfolders() {
   var axisFolder = _getFolderByPath("3. 院所分類軸");
   if (!axisFolder) { Browser.msgBox("找不到「3. 院所分類軸」資料夾"); return; }
 
-  var subNames = ["合約","同意書","報告範本","報價單","進院資料","文宣品_DM"];
+  var subNames = ["合約","同意書","報告範本","商務文件","申請文件","文宣品_DM"];
   var hospitals = axisFolder.getFolders();
   var built = 0, skipped = 0;
 
@@ -688,8 +688,8 @@ function buildAllHospitalSubfolders() {
  *
  * 建立捷徑的文件：
  *   同意書   → 1. 文件範本/1.2 同意書/Word版本/ 和 PDF版本/ 的所有檔案
- *   報價單   → 1. 文件範本/1.3 報價單/公版報價單_20250811.xlsx
- *   進院資料 → 1. 文件範本/1.5 進院與招標/ 的主要文件
+ *   商務文件 → 1. 文件範本/1.3 商務文件/公版報價單_20250811.xlsx
+ *   申請文件 → 1. 文件範本/1.5 申請文件/ 的主要文件
  *   文宣品_DM → 2. 行銷文宣/2.1 產品文宣/00_通用文宣/ 的所有檔案
  */
 var TARGET_HOSPITAL = "3.1 範例醫院A"; // ← 改成要處理的院所名稱
@@ -708,11 +708,11 @@ function buildStandardHospitalShortcuts() {
     // [院所子資料夾名稱, 來源路徑, 是否掃描整個資料夾]
     { sub:"同意書",   srcPath:"1. 文件範本/1.2 同意書/Word版本", scanAll:true },
     { sub:"同意書",   srcPath:"1. 文件範本/1.2 同意書/PDF版本",  scanAll:true },
-    { sub:"報價單",   srcPath:"1. 文件範本/1.3 報價單",           scanAll:false,
+    { sub:"商務文件", srcPath:"1. 文件範本/1.3 商務文件",           scanAll:false,
       files:["公版報價單_20250811.xlsx"] },
-    { sub:"進院資料", srcPath:"1. 文件範本/1.5 進院與招標",     scanAll:false,
+    { sub:"申請文件", srcPath:"1. 文件範本/1.5 申請文件",     scanAll:false,
       files:["進院流程.pdf","1.實驗室認證證書及資料.pdf"] },
-    { sub:"進院資料", srcPath:"1. 文件範本/1.7 採檢相關",         scanAll:true },
+    { sub:"申請文件", srcPath:"1. 文件範本/1.7 採檢相關",         scanAll:true },
     { sub:"文宣品_DM",srcPath:"2. 行銷文宣/2.1 產品文宣/00_通用文宣", scanAll:true },
   ];
 
@@ -754,7 +754,7 @@ function buildStandardHospitalShortcuts() {
 
 /**
  * buildAllHospitalsShortcuts()
- * 為所有 122 個院所批次建立標準捷徑
+ * 為所有院所批次建立標準捷徑
  * 注意：執行時間較長（約 10~20 分鐘），建議分批執行
  */
 function buildAllHospitalsShortcuts() {
@@ -764,9 +764,9 @@ function buildAllHospitalsShortcuts() {
   var srcConf = [
     { sub:"同意書",   paths:["1. 文件範本/1.2 同意書/Word版本",
                               "1. 文件範本/1.2 同意書/PDF版本"], scanAll:true },
-    { sub:"報價單",   paths:["1. 文件範本/1.3 報價單"], scanAll:false,
+    { sub:"商務文件", paths:["1. 文件範本/1.3 商務文件"], scanAll:false,
       files:["公版報價單_20250811.xlsx"] },
-    { sub:"進院資料", paths:["1. 文件範本/1.7 採檢相關"], scanAll:true },
+    { sub:"申請文件", paths:["1. 文件範本/1.7 採檢相關"], scanAll:true },
     { sub:"文宣品_DM",paths:["2. 行銷文宣/2.1 產品文宣/00_通用文宣"], scanAll:true },
   ];
 
@@ -887,7 +887,7 @@ function checkMotherFileStatus() {
 var MOTHER_MOVE_MAP = [
   { from:"1. 文件範本/1.2 同意書/Word版本",  to:"0. 母檔管理區/同意書_Word版"       },
   { from:"1. 文件範本/1.2 同意書/PDF版本",   to:"0. 母檔管理區/同意書_PDF版"        },
-  { from:"1. 文件範本/1.3 報價單",           to:"0. 母檔管理區/報價單_公版"         },
+  { from:"1. 文件範本/1.3 商務文件",           to:"0. 母檔管理區/商務文件_公版"         },
   { from:"1. 文件範本/1.4 檢測報告",         to:"0. 母檔管理區/報告範本_公版"       },
   { from:"1. 文件範本/1.7 採檢相關",         to:"0. 母檔管理區/採檢相關"            },
 ];
@@ -1518,10 +1518,10 @@ function runDiagnostics() {
     "1. 文件範本/1.2 同意書",
     "1. 文件範本/1.2 同意書/Word版本",
     "1. 文件範本/1.2 同意書/PDF版本",
-    "1. 文件範本/1.3 報價單",
+    "1. 文件範本/1.3 商務文件",
     "1. 文件範本/1.4 檢測報告",
     "1. 文件範本/1.4 檢測報告/特管版本",
-    "1. 文件範本/1.5 進院與招標",
+    "1. 文件範本/1.5 申請文件",
     "1. 文件範本/1.7 採檢相關",
     "2. 行銷文宣",
     "2. 行銷文宣/2.1 產品文宣",
@@ -2454,11 +2454,11 @@ var CONTROL_PANEL_ITEMS = [
   { icon:'🎯', cat:'院所管理', name:'建立單一院所標準捷徑',     fn:'buildStandardHospitalShortcuts',
     desc:'需先修改 TARGET_HOSPITAL 變數' },
   { icon:'🏥', cat:'院所管理', name:'批次建立全部院所捷徑',     fn:'buildAllHospitalsShortcuts',
-    desc:'為 122 家院所批次建捷徑(10~20 分鐘)' },
+    desc:'為所有院所批次建捷徑(10~20 分鐘)' },
   { icon:'🏷️', cat:'院所管理', name:'T3: 改名院所分類軸',      fn:'runT3_renameHospitalAxis',
     desc:'把舊資料夾名改為「3. 院所分類軸」' },
   { icon:'🗑️', cat:'院所管理', name:'T1/T2: 刪除殘留院所',     fn:'runT1T2_deleteResiduals',
-    desc:'刪除 3.901 / 3.902 殘留資料夾' },
+    desc:'刪除殘留的重複院所資料夾' },
 
   // ─── 📦 品項管理 ────────────────────────────────────────────
   { icon:'➕', cat:'品項管理', name:'新增品項', fn:'addNewProduct',
@@ -2799,7 +2799,7 @@ var FS_CATEGORY_MAP = [
  * _fsDetectAlias(folderName)
  * 從資料夾名稱擷取穩定代號。範例:
  *   "3.1 範例醫院A"           → "3.1"
- *   "3.127 新院所"               → "3.127"
+ *   "3.12 新院所"                → "3.12"
  *   "05~07_產品05 1.0~3.0" → "05~07"
  *   "01_產品01"     → "01"
  *   "8. 品項分類軸"              → "8"
@@ -3710,7 +3710,7 @@ function _reorgPlan() {
     }
   });
 
-  // ─── Step 3: 研究資料 / 行銷文宣 / 1.5 進院資料 ───────────────
+  // ─── Step 3: 研究資料 / 行銷文宣 / 1.5 申請文件 ───────────────
   P.push({ action:'RENAME', step:3, kind:'folder',
     oldPath:'6. 研究資料/5.2 法規文件',
     oldNamePattern:'5.2 法規文件',
@@ -3738,17 +3738,17 @@ function _reorgPlan() {
     oldNamePattern:'2.6 客戶回饋調查表',
     newName:'2.5 客戶回饋調查表' });
 
-  // 1.5 進院與招標 內部
+  // 1.5 申請文件 內部
   P.push({ action:'RENAME', step:3, kind:'folder',
-    oldPath:'1. 文件範本/1.5 進院與招標/6.demo report',
+    oldPath:'1. 文件範本/1.5 申請文件/6.demo report',
     oldNamePattern:'6.demo report',
     newName:'1.5.1_demo_report' });
   P.push({ action:'RENAME', step:3, kind:'folder',
-    oldPath:'1. 文件範本/1.5 進院與招標/7.合作計畫範例',
+    oldPath:'1. 文件範本/1.5 申請文件/7.合作計畫範例',
     oldNamePattern:'7.合作計畫範例',
     newName:'1.5.2_合作計畫範例' });
   P.push({ action:'RENAME', step:3, kind:'folder',
-    oldPath:'1. 文件範本/1.5 進院與招標/8. 產品證明文件',
+    oldPath:'1. 文件範本/1.5 申請文件/8. 產品證明文件',
     oldNamePattern:'8. 產品證明文件',
     newName:'1.5.3_產品證明文件' });
 
@@ -3758,11 +3758,11 @@ function _reorgPlan() {
     oldNamePattern:'其他',
     newName:'5.1.1_其他' });
 
-  // ─── Step 4: 院所 3.x → 3.001~3.xxx（量大，分批） ──────────────
+  // ─── Step 4: 院所編號補零（分批） ──────────────
   // 這步驟在 runtime 動態產生,根據實際掃到的 3.x 資料夾排序
   P.push({
     action:'HOSPITAL_BATCH', step:4, kind:'folder',
-    note:'在執行時動態產生,按當前名稱 Numeric 排序,依序編 3.001~3.xxx'
+    note:'在執行時動態產生,按當前名稱 Numeric 排序,依序補零重新編號'
   });
 
   return P;
@@ -3796,7 +3796,7 @@ function previewFolderReorg() {
                                         newLabel = (p.newParentPath||'') + '/' + (p.newName||''); }
     else if (p.action === 'RENAME')  { status = '將改名';         renameCnt++; }
     else if (p.action === 'HOSPITAL_BATCH') { status = '執行時展開'; batchCnt++;
-                                                newLabel = '(3.001 ~ 3.xxx)'; }
+                                                newLabel = '(院所編號補零)'; }
 
     rows.push([p.step, p.action, status, oldLabel, '→', newLabel, p.note || '']);
   });
@@ -3829,7 +3829,7 @@ function verifyFolderReorg() {
     '8. 品項分類軸/委外檢測',
     '6. 研究資料',
     '2. 行銷文宣/2.1 產品文宣',
-    '1. 文件範本/1.5 進院與招標',
+    '1. 文件範本/1.5 申請文件',
     '3. 院所分類軸',
     '5. 市場資料/5.1 市場信息'
   ];
@@ -4166,9 +4166,9 @@ CONTROL_PANEL_ITEMS.push(
   { icon:'🏷️', cat:'全站重編', name:'Step2 品項軸重編 + 簡報夾', fn:'runFolderReorgStep2_ProductRename',
     desc:'自營 01~22→01~15,委外 23~51→16~44,頂層 8→7,自營加 簡報 子夾' },
   { icon:'🌿', cat:'全站重編', name:'Step3 其他分支重編',      fn:'runFolderReorgStep3_OtherBranches',
-    desc:'研究資料/行銷文宣/1.5 進院資料 內部編號' },
-  { icon:'🏥', cat:'全站重編', name:'Step4 院所 3 位數化',      fn:'runFolderReorgStep4_Hospitals',
-    desc:'3.x → 3.001~3.xxx(大量,分批)' },
+    desc:'研究資料/行銷文宣/1.5 申請文件 內部編號' },
+  { icon:'🏥', cat:'全站重編', name:'Step4 院所編號補零',      fn:'runFolderReorgStep4_Hospitals',
+    desc:'院所編號補零(分批)' },
   { icon:'🚀', cat:'全站重編', name:'一鍵 Step1~4',             fn:'runFolderReorgAll',
     desc:'依序執行全部重編 + 重掃結構' },
   { icon:'↩️', cat:'全站重編', name:'還原上一次',               fn:'undoLastReorg',
@@ -4268,7 +4268,7 @@ function _coTranslatePathSegment(seg) {
     }
   }
 
-  // 院所 3.x → 3.XXX(3 位數)
+  // 院所編號補零
   var h = seg.match(/^3\.(\d+)(.*)$/);
   if (h) {
     var n2 = parseInt(h[1], 10);
@@ -4332,7 +4332,7 @@ function _coTranslatePath(path) {
  *   3. Step1 產品簡報搬移
  *   4. Step2 品項軸重編
  *   5. Step3 其他分支重編
- *   6. Step4 院所 3 位數化
+ *   6. Step4 院所編號補零
  *   7. 重掃完整結構(含檔案數)
  *
  * 每一步失敗會 throw 中止,前面的 snapshot/log 都保留。
@@ -4351,7 +4351,7 @@ function runReorgFullAuto() {
     '  3. Step1 產品簡報搬移\n' +
     '  4. Step2 品項軸重編(8→7)\n' +
     '  5. Step3 其他分支重編\n' +
-    '  6. Step4 院所 3 位數化\n' +
+    '  6. Step4 院所編號補零\n' +
     '  7. 完整重掃(重建 alias 索引)\n\n' +
     '⚠️ 此操作會改動 Drive 資料夾!可用「↩️ 還原上一次」回退單一操作。\n' +
     '繼續執行?',
@@ -4395,7 +4395,7 @@ function runReorgFullAuto() {
     log('[5/7] Step3 其他分支重編…');
     _runReorgStep(3);
 
-    log('[6/7] Step4 院所 3 位數化…');
+    log('[6/7] Step4 院所編號補零…');
     _runReorgStep(4);
 
     // 7. 重掃 + snapshot
@@ -5449,10 +5449,10 @@ function _inboxClassify(filename, mime) {
     return null;
   }
 
-  // ② 報價單
+  // ② 商務文件（檔名含「報價」）
   if (name.indexOf('報價') >= 0) {
     if (ext === 'docx' || ext === 'pdf' || ext === 'xlsx') {
-      return { category:'報價單', targetPath:'0. 母檔管理區/報價單_公版',
+      return { category:'商務文件', targetPath:'0. 母檔管理區/商務文件_公版',
                reason:'檔名含「報價」+ .' + ext };
     }
     return null;
@@ -6403,7 +6403,7 @@ CONTROL_PANEL_ITEMS.push(
 //        • 同一份文件、日期較新     → ⬆️ 舊版自動移進「_舊版存放」，新版上位
 //        • 同一份文件、日期較舊/相同 → 📥 直接存進「_舊版存放」，主檔不動
 //        • 找不到同名文件           → ✅ 當全新文件歸位
-//   5. 🗂️ 自動分類搬移   搬到母檔位置（同意書/報價單/報告/產品DM/簡報）
+//   5. 🗂️ 自動分類搬移   搬到母檔位置（同意書/商務文件/報告/產品DM/簡報）
 //   6. 🔗 自動建/修捷徑  連到 品項分類軸/[品項]/文宣品_DM，並把舊版捷徑改指向新版
 //
 // 【另附稽核工具】auditDuplicatesAndVersions()
@@ -6489,10 +6489,10 @@ function _inboxClassify(filename, mime) {
     return null;
   }
 
-  // ② 報價單
+  // ② 商務文件（檔名含「報價」）
   if (name.indexOf('報價') >= 0) {
     if (isDocLike || ext === 'pdf' || ext === 'xlsx' || ext === 'gsheet') {
-      return { category:'報價單', targetPath:'0. 母檔管理區/報價單_公版',
+      return { category:'商務文件', targetPath:'0. 母檔管理區/商務文件_公版',
                reason:'含「報價」+ .' + ext };
     }
     return null;

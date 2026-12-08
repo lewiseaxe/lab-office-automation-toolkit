@@ -45,7 +45,13 @@ The tab names are used by the code and must stay as they are: 人員資料 (staf
 3. Deploy as a web app (Execute as: Me; Who has access: Anyone) and copy the `/exec` URL.
 4. Open `index.html` and replace `DEFAULT_GAS_URL` with the URL from the previous step; also replace `YOUR_SPREADSHEET_ID` in the spreadsheet link.
 5. Upload `index.html` to a static host.
-6. **Login credentials**: the `admin` / `change-me` in `index.html` is only a demo front-end gate, and anyone can see it in the page source. For real use, switch to back-end authentication, or restrict the URL to your company domain.
+6. **Login credentials**: the `admin` / `change-me` in `index.html` is only a demo front-end gate, and anyone can see it in the page source. What actually keeps outsiders out is the `ACCESS_CODE` below; you can also restrict the URL to your company domain.
+
+## Security settings (required)
+
+- **Always set an access code**: in Apps Script, open "Project Settings → Script Properties" and add `ACCESS_CODE`. Without it, the back end refuses all reads and writes. Colleagues are asked for the code the first time they open the page, and their browser remembers it.
+- **Keep keys only in Script Properties**. Never write them into `index.html`; anyone can read the page source.
+- **URLs work like keys**: share the `/exec` URL and the page URL only with colleagues, and never post them publicly.
 
 ## Built-in demo configuration
 

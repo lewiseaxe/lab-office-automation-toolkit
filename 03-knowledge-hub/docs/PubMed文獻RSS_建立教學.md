@@ -41,7 +41,7 @@
 | `你的研究主題3 AND (族群1 OR 族群2 OR diagnostic yield)` | PubMed｜產品C | 產品C |
 | …（產品D～F 比照辦理） | PubMed｜產品D | 產品D |
 
-> C 欄標籤請跟 `Code.gs` 裡 `detectProductTag` 與 AI 提示詞的 tag 選項用同一組名稱（範本是「產品A～產品F」）。
+> C 欄標籤請跟 `Code.gs` 裡 `detectProductTag_` 與 AI 提示詞的 tag 選項用同一組名稱（範本是「產品A～產品F」）。
 > 想更精準：同一個產品可以拆成兩條（一條講臨床應用、一條講特定技術或指引），都填同一個標籤。
 
 ---

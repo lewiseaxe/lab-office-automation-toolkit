@@ -190,7 +190,7 @@
   var KEY = 'demo_en_drive_organizer_v1';
   var ROOT = '';
   var ROOT_NAME = 'My Drive';
-  var FOLDERS = ['Downloads', 'Unsorted', '1_Meetings', '2_Quotes', '3_Instruments', '4_Training', '5_Images & misc', 'Client_Example Co'];
+  var FOLDERS = ['Downloads', 'Unsorted', '1_Meetings', '2_Business docs', '3_Instruments', '4_Training', '5_Images & misc', 'Client_Example Co'];
   var WATCH = [ROOT, 'Downloads', 'Unsorted']; // only loose files in these places are checked
 
   function initial() {
@@ -207,7 +207,7 @@
       shortcuts: [],
       rules: [
         { id: 1, kw: 'meeting', move: '1_Meetings', sc: '' },
-        { id: 2, kw: 'quote', move: '2_Quotes', sc: 'Client_Example Co' },
+        { id: 2, kw: 'quote', move: '2_Business docs', sc: 'Client_Example Co' },
         { id: 3, kw: 'instrument', move: '3_Instruments', sc: '' },
         { id: 4, kw: 'training', move: '4_Training', sc: '' }
       ],

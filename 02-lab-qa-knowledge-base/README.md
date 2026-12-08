@@ -43,6 +43,12 @@ The tab name 「知識庫」 (knowledge base) is used by the code and must stay 
    - Replace `YOUR_NOTEBOOK_ID` with the ID from your NotebookLM notebook URL
 4. Upload `index.html` to a static host.
 
+## Security settings (required)
+
+- **Always set an access code**: in Apps Script, open "Project Settings → Script Properties" and add `ACCESS_CODE`. Without it, the back end refuses all reads and writes (`ping` only reports that it is reachable and returns no data). Colleagues are asked for the code the first time they open the page, and their browser remembers it.
+- **Keep keys only in Script Properties**. Never write them into `index.html`; anyone can read the page source.
+- **URLs work like keys**: share the `/exec` URL and the page URL only with colleagues, and never post them publicly.
+
 The problem records originally shown on the page have been cleared in this public version; when the page loads, it fetches data from your own spreadsheet.
 
 > Note: the page contains an AI-assist feature that calls the Claude API directly from the browser. No key is included in the code, so this feature does not work in the public version.

@@ -45,7 +45,7 @@
 | `GEMINI_API_KEY` | （必填）Gemini API 金鑰，申請步驟見 [03 的說明](../03-knowledge-hub/README.zh-TW.md) |
 | `LINE_CHANNEL_TOKEN` | LINE Messaging API 的 Channel access token（長期） |
 | `LINE_WEBHOOK_KEY` | 自訂亂數字串；Webhook 網址寫成 `.../exec?key=這串字串` |
-| `ACCESS_CODE` | （一定要設）同事第一次使用要輸入的通行碼；沒設的話，任何拿到網址的人都能讀寫整個名片資料庫 |
+| `ACCESS_CODE` | （一定要設）同事第一次使用要輸入的通行碼；沒設的話網頁一律拒絕讀寫 |
 | `RICHMENU_IMAGE_ID` | （用程式建選單才需要）雲端硬碟上選單圖的檔案 ID |
 | `DAILY_LIMIT` | （選填，預設 200）每天最多辨識幾張，保護免費額度 |
 | `GEMINI_MODEL` | （選填）要用的 Gemini 模型；沒填就用程式裡的預設 |
@@ -55,6 +55,13 @@
 `VCF_SECRET` 不用自己填，第一次產生聯絡人卡片時程式會自動建立。
 
 金鑰與通行碼只放在指令碼屬性，不要寫進程式碼，也不要放進教學影片或截圖。
+
+## 安全設定（必做）
+
+- **一定要設 `ACCESS_CODE`**：沒設的話，電腦版網頁一律拒絕讀寫。通行碼只給同事。
+- **金鑰（Gemini、LINE）只放指令碼屬性**，絕不寫進程式碼或 `Index.html`。
+- **網址等同鑰匙**：網頁網址和含 `key=` 的 Webhook 網址都不要公開貼出。
+- `setupRichMenu`／`removeRichMenu` 只有部署者本人在編輯器執行才會動，網頁上的人叫不動。
 
 ## 安裝概要
 

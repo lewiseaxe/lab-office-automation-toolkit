@@ -469,6 +469,7 @@ function startIdleMonitor() {
             <li>類型:<strong>網頁應用程式</strong></li>
             <li>執行身分:<strong>我（你的 Gmail）</strong></li>
             <li>誰可以存取:<strong>所有人</strong>（不是「所有已登入的人」）</li>
+            <li><strong>必做</strong>:左側「專案設定」→「指令碼屬性」新增 <code>ACCESS_CODE</code>（通行碼），沒設定會拒絕所有讀寫</li>
           </ul>
         </div>
       </div>
@@ -497,7 +498,7 @@ function startIdleMonitor() {
       🌐 <strong>公開部署提示</strong>:
       <ul style="margin:4px 0 0 18px;padding:0">
         <li>本網頁可放在 Zeabur、Netlify、Vercel、GitHub Pages 等靜態網站服務</li>
-        <li>GAS「存取設為所有人」後，任何人開啟本網頁都能操作排班</li>
+        <li>GAS「存取設為所有人」後，網址等同鑰匙；<strong>要輸入通行碼（ACCESS_CODE）才能讀寫</strong>，通行碼只給同事</li>
         <li>網址儲存在<strong>各自瀏覽器</strong>，不同人開啟需各自貼入網址</li>
         <li>若想讓所有使用者共用同一連線，<strong>在 HTML 程式碼最上方修改 <code>DEFAULT_GAS_URL</code></strong>變數，大家開啟就自動連線</li>
       </ul>
@@ -2347,20 +2348,27 @@ if (DEFAULT_GAS_URL && localStorage.getItem(GAS_KEY) !== DEFAULT_GAS_URL) {
   localStorage.setItem(GAS_KEY, DEFAULT_GAS_URL);
 }
 
-// 與知識庫相同的呼叫模式：read 用 GET，其他用 POST
-async function gasCall(action, payload = {}) {
+// 通行碼：第一次使用時詢問，存在這台瀏覽器；錯了就清掉重新詢問
+const ACCESS_KEY = 'lab_sched_access_code';
+let accessPromptCancelled = false, notConfiguredWarned = false;
+function getAccessCode(hint) {
+  let c = localStorage.getItem(ACCESS_KEY) || '';
+  if (!c && !accessPromptCancelled) {
+    c = (prompt((hint || '') + '請輸入通行碼（向架設排班系統的人索取）') || '').trim();
+    if (c) localStorage.setItem(ACCESS_KEY, c); else accessPromptCancelled = true;
+  }
+  return c;
+}
+
+// 一律用 POST（Content-Type: text/plain，不會觸發 CORS preflight），通行碼放在內文，不放進網址
+async function gasCall(action, payload = {}, retried = false) {
   if (!gasUrl) return null;
+  if (gasUrl.includes('YOUR_DEPLOYMENT_ID')) return { ok: false, error: '尚未設定 GAS 網址' };
+  const code = getAccessCode(retried ? '通行碼錯誤。' : '');
+  if (!code) return { ok: false, error: '需要通行碼，請重新整理頁面後輸入' };
   try {
-    // GET 用於唯讀操作（避免從 file:// 開啟時被 CORS preflight 擋）
-    const isRead = ['init','staff_read','exp_read','sched_read','sched_load','sched_list','sched_months','ping','list_sheets'].includes(action);
-    const params = isRead
-      ? Object.entries(payload).filter(([k,v]) => v != null && v !== '')
-          .map(([k,v]) => `${k}=${encodeURIComponent(v)}`).join('&')
-      : '';
-    const url = isRead ? `${gasUrl}?action=${action}${params ? '&'+params : ''}` : gasUrl;
-    const opts = isRead
-      ? { method: 'GET' }
-      : { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action, ...payload }) };
+    const url = gasUrl;
+    const opts = { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action, ...payload, code }) };
     // ★v26 逾時依動作分級：一般 15 秒；「重寫入」類（備份＋寫總表＋生月曆＋整理分頁）給 90 秒
     const HEAVY = ['sched_commit_full','make_cal_sheet','organize_sheets','migrate_to_master','restore_backup','sched_commit'];
     const timeoutMs = HEAVY.includes(action) ? 90000 : 15000;
@@ -2370,7 +2378,13 @@ async function gasCall(action, payload = {}) {
     const r = await fetch(url, opts);
     clearTimeout(timeoutId);
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
+    const d = await r.json();
+    if (d && (d.auth === 'bad_code' || d.auth === 'missing_code')) {
+      if (localStorage.getItem(ACCESS_KEY) === code) localStorage.removeItem(ACCESS_KEY);
+      if (!retried) return gasCall(action, payload, true);
+    }
+    if (d && d.auth === 'not_configured' && !notConfiguredWarned) { notConfiguredWarned = true; alert(d.error); }
+    return d;
   } catch(e) {
     if (e.name === 'AbortError') {
       const HEAVY2 = ['sched_commit_full','make_cal_sheet','organize_sheets','migrate_to_master','restore_backup','sched_commit'];
@@ -3149,7 +3163,7 @@ function renderStaffMatrix() {
       const lv = s.level || 1;
       const lvColor = {1:'#27500A',2:'#0C447C',3:'#3C3489'}[lv];
       const lvBg = {1:'#EAF3DE',2:'#E6F1FB',3:'#EEEDFE'}[lv];
-      html += `<tr><td onclick="openEditStaffModal('${s.id}')" title="點擊編輯 ${s.name}" style="padding:6px 4px;border:1px solid var(--border);background:${lvBg};text-align:center;font-weight:700;color:${lvColor};cursor:pointer;font-size:13px">${si+1}/${s.name}<br><span style="font-size:11px;font-weight:400">Lv${lv}</span></td>`;
+      html += `<tr><td onclick="openEditStaffModal('${s.id}')" title="點擊編輯 ${esc(s.name)}" style="padding:6px 4px;border:1px solid var(--border);background:${lvBg};text-align:center;font-weight:700;color:${lvColor};cursor:pointer;font-size:13px">${si+1}/${esc(s.name)}<br><span style="font-size:11px;font-weight:400">Lv${lv}</span></td>`;
       w.dates.forEach(({ date, realDow, inMonth }) => {
         const isHoliday = state.holidays.includes(date);
         const dayTasks = state.schedule[date] || [];
@@ -3889,7 +3903,7 @@ function openDayPanel(date) {
       <div class="day-task-name"><span class="badge badge-${catBadge(exp.cat)}">${CAT_LABELS[exp.cat]}</span> ${exp.name}</div>
       <div class="day-task-meta">
         ${exp.deps.length ? `<span>前置：${exp.deps.map(d=>state.experiments.find(e=>e.id===d)?.name||d).join('→')}</span>` : ''}
-        ${exp.note ? `<span>${exp.note}</span>` : ''}
+        ${exp.note ? `<span>${esc(exp.note)}</span>` : ''}
       </div>
       <div class="day-task-staff">
         ${staffNames.map(n=>`<span class="staff-chip">${n}</span>`).join('')}
@@ -4563,7 +4577,7 @@ function renderStaff() {
     const isRestricted = s.restrictToExpIds;
     const isInactive = (s.active === false);
     const noteBadge = s.note
-      ? `<span class="badge" style="background:${isInactive?'#eee':isRestricted?'#fcebeb':'#fff8e6'};color:${isInactive?'#888':isRestricted?'#c0392b':'#a06600'};border:1px solid ${isInactive?'#ccc':isRestricted?'#e0a0a0':'#f0d080'}">${isInactive?'⏸ ':isRestricted?'🔒 ':''}${s.note}</span>`
+      ? `<span class="badge" style="background:${isInactive?'#eee':isRestricted?'#fcebeb':'#fff8e6'};color:${isInactive?'#888':isRestricted?'#c0392b':'#a06600'};border:1px solid ${isInactive?'#ccc':isRestricted?'#e0a0a0':'#f0d080'}">${isInactive?'⏸ ':isRestricted?'🔒 ':''}${esc(s.note)}</span>`
       : '';
     const inactiveBadge = isInactive
       ? `<span class="badge" style="background:#888;color:#fff">⏸ 不列入排班</span>`
@@ -4573,7 +4587,7 @@ function renderStaff() {
       <div class="staff-name">
         <span style="display:flex;align-items:center;gap:6px">
           <span style="background:${lvBgs[lv]};color:${lvColors[lv]};font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px">Lv${lv} ${lvNames[lv]}</span>
-          <span>${s.name}</span>
+          <span>${esc(s.name)}</span>
         </span>
         <div style="display:flex;gap:4px">
           <button class="btn btn-sm" onclick="openEditStaffModal('${s.id}')">✏️</button>
@@ -5384,7 +5398,7 @@ function renderExps() {
           <span>👥 需 ${exp.headcount} 人</span>
           ${depNames.length ? `<span class="dep-chain"><span class="dep-arrow">↳ 前置：</span>${depNames.map(n=>`<span class="dep-tag">${n}</span>`).join('<span class="dep-arrow">→</span>')}</span>` : ''}
           <span>可執行：${qualStaff.map(s=>s.name).join('、')||'（未設定）'}</span>
-          ${exp.note ? `<span style="color:var(--text3)">${exp.note}</span>` : ''}
+          ${exp.note ? `<span style="color:var(--text3)">${esc(exp.note)}</span>` : ''}
         </div>
       </div>
       <div class="exp-item-actions">
@@ -5405,7 +5419,7 @@ function initManualBar() {
   if (!expSel || !staffSel || !dateInp) return;
   expSel.innerHTML = state.experiments.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
   staffSel.innerHTML = '<option value="">（自動指派人員）</option>' +
-    state.staff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    state.staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   if (!dateInp.value) {
     const y = state.currentYear, m = state.currentMonth;
     dateInp.value = `${y}-${String(m).padStart(2,'0')}-01`;
@@ -5770,7 +5784,7 @@ function deleteRecurring(idx) {
 function openLeaveModal() {
   // Populate staff select
   const sel = document.getElementById('lv-staff');
-  sel.innerHTML = state.staff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  sel.innerHTML = state.staff.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   const today = fmtDate(new Date());
   document.getElementById('lv-start').value = today;
   document.getElementById('lv-end').value = today;

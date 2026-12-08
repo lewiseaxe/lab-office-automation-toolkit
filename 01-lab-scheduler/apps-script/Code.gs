@@ -20,6 +20,8 @@
 // ║  2. 部署 → 新增部署作業 → 網頁應用程式                      ║
 // ║     執行身分:我 / 存取:所有人 → 複製 /exec 網址            ║
 // ║  3. 貼到排班網頁設定欄位（或寫入 HTML DEFAULT_GAS_URL）     ║
+// ║  4. 【必做】專案設定 → 指令碼屬性 → 新增 ACCESS_CODE         ║
+// ║     （通行碼；沒設定會拒絕所有讀寫）                         ║
 // ║                                                              ║
 // ║  【測試】用 TEST_ 函數，不要直接執行 doGet                   ║
 // ╚══════════════════════════════════════════════════════════════╝
@@ -78,10 +80,15 @@ function handleReq(e) {
   if (!action && e.parameter && e.parameter.action) action = e.parameter.action;
   if (!action) return jsonOut({ok:true, pong:true, hint:'?action=ping 測試連線'});
 
+  // ping 只回報「連得上」，不讀任何資料；其餘動作都要先過通行碼
+  if (action === 'ping') {
+    return jsonOut({ok:true, pong:true, sheets:[SH_STAFF, SH_EXP], accessCodeSet: !!getAccessCode()});
+  }
+  const denied = checkAccess(body.code);
+  if (denied) return jsonOut(denied);
+
   try {
     switch(action) {
-      case 'ping':
-        return jsonOut({ok:true, pong:true, sheets:[SH_STAFF, SH_EXP]});
 
       case 'init':
         return jsonOut({ok:true, data:{
@@ -149,6 +156,26 @@ function handleReq(e) {
   } catch(err) {
     return jsonOut({ok:false, error:err.message});
   }
+}
+
+// ════════════════════════════════════════════
+// 通行碼（安全設定，必做）
+//   架設的人到「專案設定 → 指令碼屬性」新增 ACCESS_CODE，值自己訂一組通行碼。
+//   沒設定 → 一律拒絕讀寫（避免網址外流就被任何人改資料）。
+//   網頁第一次使用會請同事輸入通行碼，存在他自己的瀏覽器裡。
+// ════════════════════════════════════════════
+function getAccessCode() {
+  return PropertiesService.getScriptProperties().getProperty('ACCESS_CODE') || '';
+}
+function checkAccess(code) {
+  const need = getAccessCode();
+  if (!need) {
+    return {ok:false, auth:'not_configured',
+      error:'尚未設定通行碼：請架設的人到 Apps Script「專案設定 → 指令碼屬性」新增 ACCESS_CODE，設定前一律拒絕讀寫。'};
+  }
+  if (!code) return {ok:false, auth:'missing_code', error:'需要通行碼'};
+  if (String(code) !== need) return {ok:false, auth:'bad_code', error:'通行碼錯誤'};
+  return null;
 }
 
 function jsonOut(obj) {

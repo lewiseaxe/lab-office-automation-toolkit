@@ -112,34 +112,50 @@ const CONFIG = {
 };
 
 // ================================================================
-// 【設定／金鑰】API Key 改存 Script Properties，避免明碼外流
-//   首次使用：於編輯器執行 setApiKey('你的KEY') 一次即可。
+// 【設定／金鑰】API Key 存在「專案設定 → 指令碼屬性」，不寫在程式碼裡
+//   首次使用：Apps Script 編輯器左側「專案設定」（齒輪）→「指令碼屬性」→ 新增屬性
+//   名稱填 GEMINI_API_KEY、值貼你的金鑰 → 儲存。之後要換金鑰也是在這裡改。
+//   ⚠️ 安全：名稱以底線結尾的函式（例如 getApiKey_）網頁上的人無法用 google.script.run 呼叫；
+//   金鑰只在伺服器端讀取，絕不回傳給網頁。
 // ================================================================
-function setApiKey(key) {
-  if (!key) { throw new Error('請帶入金鑰：setApiKey("你的GeminiKey")'); }
-  PropertiesService.getScriptProperties().setProperty('GEMINI_API_KEY', key.trim());
-  return '✅ 已儲存金鑰到 Script Properties';
-}
-function getApiKey() {
+function getApiKey_() {
   const k = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!k) throw new Error('尚未設定 API 金鑰，請先執行 setApiKey("你的KEY")');
+  if (!k) throw new Error('尚未設定 API 金鑰：請到「專案設定 → 指令碼屬性」新增 GEMINI_API_KEY');
   return k;
 }
-function assertConfig() {
+
+// 【安全】管理功能守門：只允許「試算表選單／編輯器執行／排程觸發器」呼叫，網頁上的人呼叫會被拒絕。
+//   依據（Google 官方說明）：
+//   - 時間觸發器的事件物件帶 triggerUid（觸發器 ID），不會傳到網頁，外人猜不到。
+//   - 網頁應用程式設「執行身分：我」時，網頁訪客的 Session.getActiveUser() 取不到 email（或是別人的 email），
+//     不會等於執行者本人；自己從選單或編輯器執行時兩者相同。
+//   ⚠️ 部署網頁應用程式時「執行身分」務必選「我」。
+function requireAdmin_(evt) {
+  if (evt && evt.triggerUid) {
+    const uid = String(evt.triggerUid);
+    if (ScriptApp.getProjectTriggers().some(t => String(t.getUniqueId()) === uid)) return;
+  }
+  let active = '', effective = '';
+  try { active = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+  try { effective = Session.getEffectiveUser().getEmail() || ''; } catch (e) {}
+  if (active && active === effective) return;
+  throw new Error('這個功能只能從試算表選單、Apps Script 編輯器或排程執行，網頁上不能呼叫。');
+}
+function assertConfig_() {
   const miss = [];
   if (!CONFIG.SHEET_ID) miss.push('SHEET_ID');
   if (!CONFIG.INBOX_FOLDER_ID) miss.push('INBOX_FOLDER_ID');
   if (!CONFIG.PROCESSED_FOLDER_ID) miss.push('PROCESSED_FOLDER_ID');
-  try { getApiKey(); } catch (e) { miss.push('GEMINI_API_KEY(執行 setApiKey)'); }
+  try { getApiKey_(); } catch (e) { miss.push('GEMINI_API_KEY（到「專案設定 → 指令碼屬性」新增）'); }
   if (miss.length) throw new Error('設定不完整，缺少：' + miss.join('、'));
 }
 
 // ================================================================
 // 【共用】Gemini API 呼叫器：含重試（503/500 指數退避；429 區分每分鐘限流=重試、每日配額=中止）
 // ================================================================
-function callGeminiWithRetry(payload) {
+function callGeminiWithRetry_(payload) {
   const model = CONFIG.GEMINI_MODEL;
-  const apiKey = getApiKey();
+  const apiKey = getApiKey_();
   let lastError = '';
   let quotaExceeded = false;
   for (let attempt = 0; attempt < CONFIG.MAX_RETRY; attempt++) {
@@ -179,7 +195,7 @@ function callGeminiWithRetry(payload) {
 // ================================================================
 // 【共用】彈窗、標題正規化（防重）
 // ================================================================
-function showProcessAlert(dupArr, successCount, typeName, skippedCount) {
+function showProcessAlert_(dupArr, successCount, typeName, skippedCount) {
   try {
     const ui = SpreadsheetApp.getUi();
     const skipLine = skippedCount ? `\n🔕 已自動略過 ${skippedCount} 則低相關/雜訊新聞。` : '';
@@ -192,16 +208,16 @@ function showProcessAlert(dupArr, successCount, typeName, skippedCount) {
   } catch (e) {}
 }
 // 標題正規化：去空白/標點/大小寫，避免「同一則但標點不同」重覆進表
-function normalizeTitle(t) {
+function normalizeTitle_(t) {
   return (t || '').toString().toLowerCase().replace(/[\s　\-–—_：:，,。.、!！?？「」『』（）()\[\]【】]/g, '').trim();
 }
 // 網址正規化：去掉 ? 與 # 之後的追蹤參數、結尾斜線（PubMed RSS 每次帶不同 utm/fc/ff，去掉才比得到重複）
-function stripUrl(u) {
+function stripUrl_(u) {
   return (u || '').toString().split('?')[0].split('#')[0].replace(/\/+$/, '').toLowerCase().trim();
 }
 // 新聞標題判重專用：Google News 會在標題尾巴加「 - 出處」「| 分類」，同一則跨媒體/跨查詢會長不一樣，
 // 先把這些尾綴去掉再正規化，才比得出重複。(只用在情報/新聞；文獻不用，避免副標被誤砍而誤刪)
-function newsTitleKey(t) {
+function newsTitleKey_(t) {
   let s = (t || '').toString();
   for (let i = 0; i < 3; i++) {
     const before = s;
@@ -209,11 +225,11 @@ function newsTitleKey(t) {
     s = s.replace(/[ 　]*[|｜][ 　]?[^-–—|｜]{1,25}$/, '');   // 末端「| 分類」
     if (s === before) break;
   }
-  return normalizeTitle(s);
+  return normalizeTitle_(s);
 }
 // 新聞「近似重複」判定：跨媒體同一則、標題差幾個字（如「競品B打造AI」vs「競品B數位以AI打造」）
 // 用字元涵蓋率：若較短一方的字有 ≥90% 出現在另一方 → 視為同一則。只對「夠長」的標題做，短標題不判以免誤刪。
-function newsTitleClose(a, b) {
+function newsTitleClose_(a, b) {
   if (!a || !b) return false;
   if (a === b) return true;
   if (a.length < 10 || b.length < 10) return false;
@@ -228,7 +244,7 @@ function newsTitleClose(a, b) {
 // 【新｜降雜訊核心】相關性評分閘門（不呼叫 AI，零配額成本）
 //   回傳 { score, hits, noise }
 // ================================================================
-function scoreRelevance(text) {
+function scoreRelevance_(text) {
   const t = (text || '').toString().toLowerCase();
   let score = 0; const hits = [];
   CONFIG.INCLUDE_KEYWORDS.forEach(k => {
@@ -239,7 +255,7 @@ function scoreRelevance(text) {
   return { score, hits, noise };
 }
 // 綜合判斷：是否值得送 AI
-function passesGate(rel) {
+function passesGate_(rel) {
   if (rel.noise && rel.score < CONFIG.NEWS_MIN_SCORE * 2) return false; // 有雜訊詞且相關性不夠高 → 丟
   return rel.score >= CONFIG.NEWS_MIN_SCORE;
 }
@@ -247,8 +263,8 @@ function passesGate(rel) {
 // ================================================================
 // 【模組一】PDF 文獻處理（8 欄，維持相容；強化話術 prompt）
 // ================================================================
-function processNewPdfs() {
-  assertConfig();
+function processNewPdfs(evt) { requireAdmin_(evt);
+  assertConfig_();
   const inboxFolder = DriveApp.getFolderById(CONFIG.INBOX_FOLDER_ID);
   const processedFolder = DriveApp.getFolderById(CONFIG.PROCESSED_FOLDER_ID);
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
@@ -257,7 +273,7 @@ function processNewPdfs() {
 
   let dupFiles = [], successCount = 0, foundFilesCount = 0, debugLog = [];
   const existingData = sheet.getDataRange().getValues();
-  const existingTitles = existingData.map(r => normalizeTitle(r[1]));
+  const existingTitles = existingData.map(r => normalizeTitle_(r[1]));
   const existingUrls = existingData.map(r => r[7]);
 
   while (files.hasNext()) {
@@ -267,7 +283,7 @@ function processNewPdfs() {
     const fileUrl = file.getUrl();
     debugLog.push(`📄 偵測到：${fileName}`);
 
-    if (existingTitles.includes(normalizeTitle(fileName)) || existingUrls.includes(fileUrl)) {
+    if (existingTitles.includes(normalizeTitle_(fileName)) || existingUrls.includes(fileUrl)) {
       debugLog.push(' ↳ ⚠️ 已存在，略過'); dupFiles.push(fileName);
       try { file.moveTo(processedFolder); } catch (e) {}
       continue;
@@ -279,8 +295,8 @@ function processNewPdfs() {
     try {
       debugLog.push(' ↳ 🔄 呼叫 AI...');
       const base64Data = Utilities.base64Encode(file.getBlob().getBytes());
-      const payload = { contents: [{ parts: [{ text: buildPdfPrompt() }, { inline_data: { mime_type: 'application/pdf', data: base64Data } }] }], generationConfig: { responseMimeType: 'application/json' } };
-      const apiResult = callGeminiWithRetry(payload);
+      const payload = { contents: [{ parts: [{ text: buildPdfPrompt_() }, { inline_data: { mime_type: 'application/pdf', data: base64Data } }] }], generationConfig: { responseMimeType: 'application/json' } };
+      const apiResult = callGeminiWithRetry_(payload);
       if (!apiResult.ok) {
         debugLog.push(` ↳ ❌ API 失敗: ${apiResult.text.substring(0, 120)}...`);
         if (apiResult.quotaExceeded) { debugLog.push('\n🛑 配額耗盡，整批中止。'); break; }
@@ -290,14 +306,14 @@ function processNewPdfs() {
       const parsed = JSON.parse(responseText);
       const finalTitle = parsed.title || fileName;
 
-      if (existingTitles.includes(normalizeTitle(finalTitle))) {
+      if (existingTitles.includes(normalizeTitle_(finalTitle))) {
         debugLog.push(' ↳ ⚠️ AI 標題已存在，略過'); dupFiles.push(finalTitle);
         try { file.moveTo(processedFolder); } catch (e) {}
         continue;
       }
 
-      sheet.appendRow([ new Date(), finalTitle, parsed.origTitle || fileName, parsed.source || 'PDF 上傳', parsed.tag || detectProductTag(parsed.summary), parsed.summary, parsed.dataHighlights, parsed.conclusion || '', fileUrl ]);
-      applyRowStyle(sheet);
+      sheet.appendRow([ new Date(), finalTitle, parsed.origTitle || fileName, parsed.source || 'PDF 上傳', parsed.tag || detectProductTag_(parsed.summary), parsed.summary, parsed.dataHighlights, parsed.conclusion || '', fileUrl ]);
+      applyRowStyle_(sheet);
       try { file.moveTo(processedFolder); debugLog.push(' ↳ ✅ 完成並歸檔'); }
       catch (e) { debugLog.push(' ↳ ⚠️ 已寫入，但無法歸檔'); }
       successCount++;
@@ -312,7 +328,7 @@ function processNewPdfs() {
   } else if (foundFilesCount === 0) {
     try { SpreadsheetApp.getUi().alert('⚠️ 查無檔案', '進件資料夾是空的，或無讀取權限。', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
   } else {
-    showProcessAlert(dupFiles, successCount, 'PDF文獻');
+    showProcessAlert_(dupFiles, successCount, 'PDF文獻');
   }
 }
 
@@ -320,15 +336,15 @@ function processNewPdfs() {
 // 【模組一-B】重新分析「已處理資料夾」的 PDF（清空試算表後補回用）
 //   直接掃已處理資料夾，凡不在試算表(依原始連結)者就重新分析並寫回；不搬檔、可重複跑、撞配額自動停。
 // ================================================================
-function reprocessProcessedPdfs() {
-  assertConfig();
+function reprocessProcessedPdfs(evt) { requireAdmin_(evt);
+  assertConfig_();
   const folder = DriveApp.getFolderById(CONFIG.PROCESSED_FOLDER_ID);
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const sheet = ss.getSheetByName(CONFIG.SHEET_NAME_PDF) || ss.insertSheet(CONFIG.SHEET_NAME_PDF);
   const data = sheet.getDataRange().getValues(), H = data[0] || [];
   const urlCol = H.findIndex(h => String(h).indexOf('連結') >= 0);
   const existUrls = data.map(r => urlCol >= 0 ? r[urlCol] : '');
-  const existTitles = data.map(r => normalizeTitle(r[1]));
+  const existTitles = data.map(r => normalizeTitle_(r[1]));
 
   const files = folder.getFiles();
   let found = 0, ok = 0, dup = 0, quota = false;
@@ -340,15 +356,15 @@ function reprocessProcessedPdfs() {
     if (existUrls.includes(fileUrl)) { dup++; continue; }
     try {
       const base64 = Utilities.base64Encode(file.getBlob().getBytes());
-      const payload = { contents: [{ parts: [{ text: buildPdfPrompt() }, { inline_data: { mime_type: 'application/pdf', data: base64 } }] }], generationConfig: { responseMimeType: 'application/json' } };
-      const r = callGeminiWithRetry(payload);
+      const payload = { contents: [{ parts: [{ text: buildPdfPrompt_() }, { inline_data: { mime_type: 'application/pdf', data: base64 } }] }], generationConfig: { responseMimeType: 'application/json' } };
+      const r = callGeminiWithRetry_(payload);
       if (!r.ok) { if (r.quotaExceeded) { quota = true; break; } continue; }
       const parsed = JSON.parse(JSON.parse(r.text).candidates[0].content.parts[0].text.replace(/```json/gi, '').replace(/```/g, '').trim());
       const finalTitle = parsed.title || fileName;
-      if (existTitles.includes(normalizeTitle(finalTitle))) { dup++; continue; }
-      sheet.appendRow([ new Date(), finalTitle, parsed.origTitle || fileName, parsed.source || 'PDF 上傳', parsed.tag || detectProductTag(parsed.summary), parsed.summary, parsed.dataHighlights, parsed.conclusion || '', fileUrl ]);
-      applyRowStyle(sheet);
-      existUrls.push(fileUrl); existTitles.push(normalizeTitle(finalTitle));
+      if (existTitles.includes(normalizeTitle_(finalTitle))) { dup++; continue; }
+      sheet.appendRow([ new Date(), finalTitle, parsed.origTitle || fileName, parsed.source || 'PDF 上傳', parsed.tag || detectProductTag_(parsed.summary), parsed.summary, parsed.dataHighlights, parsed.conclusion || '', fileUrl ]);
+      applyRowStyle_(sheet);
+      existUrls.push(fileUrl); existTitles.push(normalizeTitle_(finalTitle));
       ok++;
       Utilities.sleep(8000);
     } catch (e) {}
@@ -362,12 +378,12 @@ function reprocessProcessedPdfs() {
 //   文獻用研究級分析（重點數據+話術+可問醫師問題）；新聞用情報+業務切入點。
 //   以 NEWS_MAX_PER_FEED / LIT_MAX_PER_FEED 控制「文獻為主、新聞為輔」的比例。
 // ================================================================
-function isLiteratureFeed(feed) {
+function isLiteratureFeed_(feed) {
   const hay = ((feed.url || '') + ' ' + (feed.name || '') + ' ' + (feed.tag || '')).toLowerCase();
   return CONFIG.LITERATURE_HOST_HINTS.some(h => hay.indexOf(h.toLowerCase()) >= 0);
 }
 // 由 feed 名稱萃取乾淨的期刊名（去掉 📚 與「期刊」字樣）
-function cleanJournal(name) {
+function cleanJournal_(name) {
   return String(name || '').replace(/📚/g, '').replace(/期刊/g, '').replace(/\s+/g, ' ').trim();
 }
 
@@ -377,14 +393,14 @@ function cleanJournal(name) {
 //   完全結構化，不需 AI、零 Gemini 配額。以 guid 跨關鍵字防重。
 // ================================================================
 // 是否為標案 feed（網址含 bidscan.tw）
-function isBidFeed(feed) {
+function isBidFeed_(feed) {
   const hay = ((feed.url || '') + ' ' + (feed.name || '')).toLowerCase();
   return hay.indexOf(CONFIG.BID_HOST_HINT) >= 0;
 }
 // 標案產品標籤：先用文獻/新聞的偵測；標案措辭較特殊（常用正式品名），再補一層 fallback
 // ★ 把這裡換成你自己的產品與關鍵字 ★（填標案公告裡會出現的用語）
-function detectBidTag(t) {
-  const tag = detectProductTag(t);
+function detectBidTag_(t) {
+  const tag = detectProductTag_(t);
   if (tag !== '文獻') return tag;
   const s = (t || '').toString();
   if (/產品A標案用語1|產品A標案用語2/.test(s)) return '產品A';
@@ -394,12 +410,12 @@ function detectBidTag(t) {
   return '其他';
 }
 // 標案雜訊排除（畜牧/食品/環境等非產品線；標題命中即丟）
-function isBidNoise(title) {
+function isBidNoise_(title) {
   const t = (title || '').toString();
   return CONFIG.BID_EXCLUDE_KEYWORDS.some(n => t.indexOf(n) >= 0);
 }
 // 建立/重設「政府標案」表頭
-function initBidSheet(sheet) {
+function initBidSheet_(sheet) {
   sheet.getRange(1, 1, 1, 11).setValues([['公告日期', '標案名稱', '招標機關', '標案狀態', '預算/決標金額', '標的分類', '產品標籤', '官方公告連結', '標案編號', '週報精選(標★)', '加入日期(系統)']])
     .setBackground('#7a4e0d').setFontColor('white').setFontWeight('bold');
   [90, 320, 190, 90, 120, 150, 90, 150, 130, 100, 130].forEach((w, i) => sheet.setColumnWidth(i + 1, w));
@@ -407,13 +423,13 @@ function initBidSheet(sheet) {
   return sheet;
 }
 
-function fetchBidRSS() {
-  assertConfig();
+function fetchBidRSS(evt) { requireAdmin_(evt);
+  assertConfig_();
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-  const sheetBid = ss.getSheetByName(CONFIG.SHEET_NAME_BID) || initBidSheet(ss.insertSheet(CONFIG.SHEET_NAME_BID));
+  const sheetBid = ss.getSheetByName(CONFIG.SHEET_NAME_BID) || initBidSheet_(ss.insertSheet(CONFIG.SHEET_NAME_BID));
   const sheetRss = ss.getSheetByName(CONFIG.SHEET_NAME_RSS);
   if (!sheetRss) return;
-  if (sheetBid.getLastRow() === 0) initBidSheet(sheetBid);
+  if (sheetBid.getLastRow() === 0) initBidSheet_(sheetBid);
 
   // 只挑 bidscan 的 feed（沒被停用）
   const rssData = sheetRss.getDataRange().getValues().slice(1);
@@ -436,7 +452,7 @@ function fetchBidRSS() {
   const seen = {};
   for (let i = 1; i < data.length; i++) {
     const gid = cId >= 0 ? String(data[i][cId] || '') : '';
-    const u = cUrl >= 0 ? stripUrl(data[i][cUrl]) : '';
+    const u = cUrl >= 0 ? stripUrl_(data[i][cUrl]) : '';
     if (gid) seen['g:' + gid] = 1;
     if (u && u.indexOf('google.') < 0) seen['u:' + u] = 1;   // Google 搜尋連結去參數後會全撞在一起，不當 url 去重鍵；改靠 guid
   }
@@ -448,7 +464,7 @@ function fetchBidRSS() {
   for (const feed of bidFeeds) {
     let feedNew = 0, feedDup = 0, feedSkip = 0, feedTotal = 0;
     try {
-      let items = parseRSSFeed(feed.url);
+      let items = parseRSSFeed_(feed.url);
       feedTotal = items.length;
       items = items.map(it => { const d = new Date(it.pubDate); return { it: it, ts: isNaN(d.getTime()) ? Date.now() : d.getTime() }; })
                    .filter(x => (Date.now() - x.ts) <= windowMs)
@@ -456,18 +472,18 @@ function fetchBidRSS() {
       for (const x of items) {
         const it = x.it;
         const gid = it.guid || '';
-        const ukey = (it.link && it.link.indexOf('google.') < 0) ? stripUrl(it.link) : '';   // 同上：Google 連結不當 url 去重鍵，純靠 guid 判重
+        const ukey = (it.link && it.link.indexOf('google.') < 0) ? stripUrl_(it.link) : '';   // 同上：Google 連結不當 url 去重鍵，純靠 guid 判重
         if ((gid && seen['g:' + gid]) || (ukey && seen['u:' + ukey])) { feedDup++; totalDup++; continue; }
-        if (isBidNoise(it.title)) { feedSkip++; totalSkip++; continue; }
+        if (isBidNoise_(it.title)) { feedSkip++; totalSkip++; continue; }
         // description = 機關｜狀態｜金額｜標的分類
         const p = String(it.description || '').split('｜').map(s => s.trim());
         // 連結：已決標案 RSS 會帶 pcc 官方連結→直接用；招標中案 RSS 只給 Google 搜尋（bidscan 尚無 pcc 內部 id）→改存 bidscan 詳情頁（精準定位該案）
-        const bidUrl = bidLinkOf(it.link, gid, it.title);
+        const bidUrl = bidLinkOf_(it.link, gid, it.title);
         // 狀態校正：RSS 標「招標中」者，再查 detail API 分辨是否其實是「公開徵求(訪價)」
         let bidStatus = p[1] || '';
-        if (/招標中/.test(bidStatus)) { bidStatus = normalizeBidStatus(bidStatus, bidNoticeType(gid)); Utilities.sleep(300); }
-        sheetBid.appendRow([ new Date(x.ts), it.title, p[0] || '', bidStatus, p[2] || '', p[3] || '', detectBidTag(it.title), bidUrl, gid, '', new Date() ]);
-        applyRowStyle(sheetBid);
+        if (/招標中/.test(bidStatus)) { bidStatus = normalizeBidStatus_(bidStatus, bidNoticeType_(gid)); Utilities.sleep(300); }
+        sheetBid.appendRow([ new Date(x.ts), it.title, p[0] || '', bidStatus, p[2] || '', p[3] || '', detectBidTag_(it.title), bidUrl, gid, '', new Date() ]);
+        applyRowStyle_(sheetBid);
         if (gid) seen['g:' + gid] = 1;
         if (ukey) seen['u:' + ukey] = 1;
         feedNew++; totalNew++;
@@ -479,7 +495,7 @@ function fetchBidRSS() {
     }
     Utilities.sleep(1500);
   }
-  applyRssStatusColors(sheetRss);
+  applyRssStatusColors_(sheetRss);
   try { SpreadsheetApp.getUi().alert('🏛️ 政府標案抓取完成', `✅ 新增：${totalNew} 件\n🔁 重複略過：${totalDup} 件\n🔕 排除雜訊：${totalSkip} 件`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
 
@@ -487,23 +503,23 @@ function fetchBidRSS() {
 var PCC_SEARCH_URL = 'https://web.pcc.gov.tw/prkms/tender/common/basic/indexTenderBasic';
 // 標案連結：已決標案 RSS 會帶 pcc 官方連結→直接用；招標中案 RSS 只給 Google 搜尋（bidscan/pcc 皆無可直連的 pkPmsMain）
 // →一律導到 pcc 標案查詢頁，卡片上再附「用等標期＋標案名稱搜尋」說明。
-function bidLinkOf(link, gid, title) {
+function bidLinkOf_(link, gid, title) {
   if (link && String(link).indexOf('pcc.gov.tw') >= 0) return link;
   return PCC_SEARCH_URL;
 }
 // 卡片是否要顯示「到 pcc 查詢頁自行搜尋」說明（連結是查詢頁、非官方直連公告時）
-function isBidSearchLink(url) {
+function isBidSearchLink_(url) {
   return !!(url && String(url).indexOf('indexTenderBasic') >= 0);
 }
 // 台灣標案雷達詳情頁：由 guid(分類碼｜案號)＋標題組出，精準定位單一標案
-function bidscanDetailUrl(gid, title) {
+function bidscanDetailUrl_(gid, title) {
   const key = String(gid || '').replace('｜', '~').replace('|', '~');
   if (!key) return 'https://bidscan.tw/';
   return 'https://bidscan.tw/t/' + key + '/' + encodeURIComponent(String(title || ''));
 }
 // 查 bidscan detail API 拿公告類型(type)：RSS 只給「招標中」，但「公開徵求(採購法§34訪價)」其實還不能投標，
 // 這個訊號只存在 detail API 的 type 欄，所以要多打一次才能分辨。
-function bidNoticeType(gid) {
+function bidNoticeType_(gid) {
   try {
     const url = 'https://bidscan.tw/api/tender?key=' + encodeURIComponent(String(gid || ''));
     const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
@@ -513,13 +529,13 @@ function bidNoticeType(gid) {
   } catch (e) { return ''; }
 }
 // 正規化標案狀態：公開徵求(訪價)不是真招標 → 標清楚；其餘沿用 RSS 狀態
-function normalizeBidStatus(rssStatus, noticeType) {
+function normalizeBidStatus_(rssStatus, noticeType) {
   if (/公開徵求/.test(String(noticeType || ''))) return '公開徵求(訪價)';
   return rssStatus;
 }
 
 // 一次性回填：把「政府標案」表既有列的 Google 搜尋連結改成 bidscan 詳情頁；pcc 官方連結保留不動。
-function backfillBidLinks() {
+function backfillBidLinks(evt) { requireAdmin_(evt);
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const sheet = ss.getSheetByName(CONFIG.SHEET_NAME_BID);
   if (!sheet || sheet.getLastRow() < 2) {
@@ -535,14 +551,14 @@ function backfillBidLinks() {
   for (let i = 1; i < data.length; i++) {
     const oldUrl = String(data[i][cU] || '');
     if (!oldUrl || oldUrl.indexOf('pcc.gov.tw') >= 0) continue;  // 已是 pcc 官方連結（含查詢頁）→跳過
-    const newUrl = bidLinkOf(oldUrl, data[i][cId], cT >= 0 ? data[i][cT] : '');
+    const newUrl = bidLinkOf_(oldUrl, data[i][cId], cT >= 0 ? data[i][cT] : '');
     if (newUrl && newUrl !== oldUrl) { sheet.getRange(i + 1, cU + 1).setValue(newUrl); fixed++; }
   }
   try { SpreadsheetApp.getUi().alert('🔗 標案連結回填完成', `已改寫 ${fixed} 列（Google→政府電子採購網查詢頁）；pcc 官方直連保留不動。`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
 
 // 一次性回填：重新判定既有「招標中」案是否其實是「公開徵求(訪價)」，是就改標清楚。
-function recheckBidNotices() {
+function recheckBidNotices(evt) { requireAdmin_(evt);
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const sheet = ss.getSheetByName(CONFIG.SHEET_NAME_BID);
   if (!sheet || sheet.getLastRow() < 2) { try { SpreadsheetApp.getUi().alert('沒有標案資料'); } catch (e) {} return; }
@@ -556,15 +572,15 @@ function recheckBidNotices() {
     if (!/招標中/.test(st)) continue;   // 只重判還標著「招標中」的
     const gid = String(data[i][cId] || '');
     if (!gid) continue;
-    const norm = normalizeBidStatus(st, bidNoticeType(gid)); checked++;
+    const norm = normalizeBidStatus_(st, bidNoticeType_(gid)); checked++;
     if (norm !== st) { sheet.getRange(i + 1, cSt + 1).setValue(norm); changed++; }
     Utilities.sleep(300);
   }
   try { SpreadsheetApp.getUi().alert('🔎 重新判定招標中案性質完成', `檢查 ${checked} 件招標中案，改標為「公開徵求(訪價)」${changed} 件。`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
 
-function fetchNewsRSS() {
-  assertConfig();
+function fetchNewsRSS(evt) { requireAdmin_(evt);
+  assertConfig_();
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const sheetNews = ss.getSheetByName(CONFIG.SHEET_NAME_NEWS) || ss.insertSheet(CONFIG.SHEET_NAME_NEWS);
   const sheetLit  = ss.getSheetByName(CONFIG.SHEET_NAME_PDF)  || ss.insertSheet(CONFIG.SHEET_NAME_PDF);
@@ -583,28 +599,28 @@ function fetchNewsRSS() {
 
   const newsData = sheetNews.getDataRange().getValues();
   const newsWide = newsData[0] && newsData[0].length >= 7;
-  const existNewsTitles = newsData.map(r => newsTitleKey(r[1]));   // 情報用「去出處」標題防重
-  const existNewsUrls   = newsData.map(r => stripUrl(r[newsWide ? 6 : 4]));   // 去參數比對
+  const existNewsTitles = newsData.map(r => newsTitleKey_(r[1]));   // 情報用「去出處」標題防重
+  const existNewsUrls   = newsData.map(r => stripUrl_(r[newsWide ? 6 : 4]));   // 去參數比對
 
   const litData = sheetLit.getDataRange().getValues();
   const litH = litData[0] || [];
   const litUrlCol  = litH.findIndex(h => String(h).indexOf('連結') >= 0);
   const litOrigCol = litH.findIndex(h => String(h).indexOf('原文標題') >= 0);   // 用「原文(英文)標題」防重，AI 中文標題每次會變
-  const existLitTitles = litData.map(r => normalizeTitle(litOrigCol >= 0 ? r[litOrigCol] : r[1]));
-  const existLitUrls   = litData.map(r => stripUrl(r[litUrlCol >= 0 ? litUrlCol : 6]));   // PubMed 網址每次帶不同追蹤參數，去參數才比得到重複
+  const existLitTitles = litData.map(r => normalizeTitle_(litOrigCol >= 0 ? r[litOrigCol] : r[1]));
+  const existLitUrls   = litData.map(r => stripUrl_(r[litUrlCol >= 0 ? litUrlCol : 6]));   // PubMed 網址每次帶不同追蹤參數，去參數才比得到重複
 
   let dupNews = [], newsCount = 0, litCount = 0, skippedCount = 0, quotaHit = false;
   const now = Utilities.formatDate(new Date(), 'GMT+8', 'yyyy/MM/dd HH:mm');
 
   for (const feed of activeFeeds) {
-    if (isBidFeed(feed)) continue;   // 標案 feed 交給 fetchBidRSS 結構化處理，不進 AI 新聞/文獻路由（零配額）
-    const isLit = isLiteratureFeed(feed);
+    if (isBidFeed_(feed)) continue;   // 標案 feed 交給 fetchBidRSS 結構化處理，不進 AI 新聞/文獻路由（零配額）
+    const isLit = isLiteratureFeed_(feed);
     const isPolicy = /\.gov\.tw/.test(feed.url || '');   // 政府政策 feed（主管機關官網等）→ 用較長回看窗，才抓得到較早的補助/政策公告
     const windowMs = (isLit ? CONFIG.LIT_DAYS_WINDOW : (isPolicy ? CONFIG.POLICY_DAYS_WINDOW : CONFIG.NEWS_DAYS_WINDOW)) * 86400000;
     const cap = isLit ? CONFIG.LIT_MAX_PER_FEED : CONFIG.NEWS_MAX_PER_FEED;
     let feedNew = 0, feedDup = 0, feedFresh = 0, feedTotal = 0, feedSkip = 0, feedFail = 0;
     try {
-      let items = parseRSSFeed(feed.url);
+      let items = parseRSSFeed_(feed.url);
       feedTotal = items.length;
       // 時間窗內、依日期新到舊排序
       items = items.map(it => { const d = new Date(it.pubDate); return { it: it, ts: isNaN(d.getTime()) ? NaN : d.getTime() }; })
@@ -617,11 +633,11 @@ function fetchNewsRSS() {
       const minScore = isLit ? CONFIG.LIT_MIN_SCORE : CONFIG.NEWS_MIN_SCORE;
       const gated = [];
       for (const x of items) {
-        const titKey = isLit ? normalizeTitle(x.it.title) : newsTitleKey(x.it.title);   // 文獻用原標題、情報用去出處標題
-        const fuzzyDup = !isLit && dupT.some(k => newsTitleClose(k, titKey));   // 情報再擋「跨媒體近似重複」
-        if (dupT.includes(titKey) || dupU.includes(stripUrl(x.it.link)) || fuzzyDup) { feedDup++; if (!isLit) dupNews.push(x.it.title); continue; }
-        const rel = scoreRelevance((x.it.title || '') + ' ' + (x.it.description || ''));
-        const pass = isLit ? (rel.score >= minScore) : passesGate(rel);   // 文獻/新聞都先過關鍵字門檻，把配額留給相關的
+        const titKey = isLit ? normalizeTitle_(x.it.title) : newsTitleKey_(x.it.title);   // 文獻用原標題、情報用去出處標題
+        const fuzzyDup = !isLit && dupT.some(k => newsTitleClose_(k, titKey));   // 情報再擋「跨媒體近似重複」
+        if (dupT.includes(titKey) || dupU.includes(stripUrl_(x.it.link)) || fuzzyDup) { feedDup++; if (!isLit) dupNews.push(x.it.title); continue; }
+        const rel = scoreRelevance_((x.it.title || '') + ' ' + (x.it.description || ''));
+        const pass = isLit ? (rel.score >= minScore) : passesGate_(rel);   // 文獻/新聞都先過關鍵字門檻，把配額留給相關的
         if (!pass) { skippedCount++; feedSkip++; continue; }
         x.rel = rel; gated.push(x);
       }
@@ -631,24 +647,24 @@ function fetchNewsRSS() {
         const item = x.it, pubDate = new Date(x.ts), rel = x.rel;
         if (isLit) {
           // ---- 路由：文獻庫 ----
-          const res = callGeminiTextEx(buildLiteratureTextPrompt(item.title, item.description || item.title));
+          const res = callGeminiTextEx_(buildLiteratureTextPrompt_(item.title, item.description || item.title));
           if (res.quotaExceeded) { quotaHit = true; break; }
           const a = res.data;
           if (!a) { feedFail++; Utilities.sleep(CONFIG.AI_SLEEP_MS); continue; }   // AI 無回應/解析失敗（多半是配額或被限流）
           if (a && a.relevant === false) { skippedCount++; feedSkip++; Utilities.sleep(CONFIG.AI_SLEEP_MS); continue; }
           if (a && a.summary) {
             const title = a.title || item.title;
-            const source = cleanJournal(feed.name) + ' · ' + Utilities.formatDate(pubDate, 'GMT+8', 'yyyy');   // 期刊 · 年份
-            sheetLit.appendRow([ pubDate, title, item.title || '', source, a.tag || detectProductTag(title + ' ' + a.summary), a.summary, a.dataHighlights || '', a.conclusion || '', item.link ]);
-            applyRowStyle(sheetLit);
-            existLitTitles.push(normalizeTitle(item.title));   // 用原文標題防重（穩定）
-            existLitUrls.push(stripUrl(item.link));
+            const source = cleanJournal_(feed.name) + ' · ' + Utilities.formatDate(pubDate, 'GMT+8', 'yyyy');   // 期刊 · 年份
+            sheetLit.appendRow([ pubDate, title, item.title || '', source, a.tag || detectProductTag_(title + ' ' + a.summary), a.summary, a.dataHighlights || '', a.conclusion || '', item.link ]);
+            applyRowStyle_(sheetLit);
+            existLitTitles.push(normalizeTitle_(item.title));   // 用原文標題防重（穩定）
+            existLitUrls.push(stripUrl_(item.link));
             litCount++; feedNew++;
           }
           Utilities.sleep(CONFIG.AI_SLEEP_MS);
         } else {
           // ---- 路由：情報站 ----
-          const res = callGeminiTextEx(buildNewsPrompt(item.title, item.description || item.title));
+          const res = callGeminiTextEx_(buildNewsPrompt_(item.title, item.description || item.title));
           if (res.quotaExceeded) { quotaHit = true; break; }
           const a = res.data;
           if (!a) { feedFail++; Utilities.sleep(CONFIG.AI_SLEEP_MS); continue; }   // AI 無回應/解析失敗（多半是配額或被限流）
@@ -656,9 +672,9 @@ function fetchNewsRSS() {
           if (a && a.summary) {
             const infoId = 'N-' + Utilities.formatDate(new Date(), 'GMT+8', 'yyyyMMdd-HHmmss');
             sheetNews.appendRow([ infoId, item.title, pubDate, a.tag || feed.tag || (rel.hits[0] || '產業動態'), a.summary, a.talkingPoint || '', item.link ]);
-            applyRowStyle(sheetNews);
-            existNewsTitles.push(newsTitleKey(item.title));
-            existNewsUrls.push(stripUrl(item.link));
+            applyRowStyle_(sheetNews);
+            existNewsTitles.push(newsTitleKey_(item.title));
+            existNewsUrls.push(stripUrl_(item.link));
             newsCount++; feedNew++;
           }
           Utilities.sleep(CONFIG.AI_SLEEP_MS);
@@ -684,7 +700,7 @@ function fetchNewsRSS() {
       const msg = e.message || String(e);
       if (msg.indexOf('頻寬') >= 0 || msg.toLowerCase().indexOf('bandwidth') >= 0 || msg.toLowerCase().indexOf('quota') >= 0) {
         sheetRss.getRange(feed.row, 5, 1, 4).setValues([[now, '', '🚦 GAS 頻寬限流', '請 5 分鐘後重跑']]);
-        applyRssStatusColors(sheetRss);
+        applyRssStatusColors_(sheetRss);
         try { SpreadsheetApp.getUi().alert('🚦 GAS 頻寬限流', `已中止本次抓取。\n本次文獻 ${litCount}、情報 ${newsCount} 筆\n\n請等 5 分鐘後再試。`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e2) {}
         return;
       }
@@ -693,9 +709,9 @@ function fetchNewsRSS() {
     Utilities.sleep(2000);
   }
 
-  applyRssStatusColors(sheetRss);
+  applyRssStatusColors_(sheetRss);
   // 抓取後自動清重複（靜默、不耗 AI；文獻＋情報都清）
-  try { _dedupeOneSheet(CONFIG.SHEET_NAME_PDF, '原文標題', false); _dedupeOneSheet(CONFIG.SHEET_NAME_NEWS, '', true); } catch (e) {}
+  try { dedupeOneSheet_(CONFIG.SHEET_NAME_PDF, '原文標題', false); dedupeOneSheet_(CONFIG.SHEET_NAME_NEWS, '', true); } catch (e) {}
   try {
     const head = quotaHit ? '🛑 AI 配額耗盡，已中止' : '✅ RSS 抓取完成';
     const tail = quotaHit ? '\n\n配額約下午 3 點重置；屆時排程會自動續跑，或手動再點一次即可（已抓過的會自動略過）。' : '';
@@ -710,7 +726,7 @@ function fetchNewsRSS() {
 //   用途：RSS 抓不到的（如 Threads 熱門議題、特定文章、跨領域新聞）手動加入。
 //   Threads/需登入頁面抓不到內文，請把貼文文字貼到 C 欄。
 // ================================================================
-function stripHtmlToText(html) {
+function stripHtmlToText_(html) {
   return (html || '')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -718,14 +734,14 @@ function stripHtmlToText(html) {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ').trim();
 }
-function fetchArticleText(url) {
+function fetchArticleText_(url) {
   const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' } });
   if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
   const html = res.getContentText();
   const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
-  return { title: stripHtmlToText(title), text: stripHtmlToText(html) };
+  return { title: stripHtmlToText_(title), text: stripHtmlToText_(html) };
 }
-function initManualSheet(ss) {
+function initManualSheet_(ss) {
   const sh = ss.getSheetByName('手動投稿') || ss.insertSheet('手動投稿');
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, 5).setValues([['網址 (貼新聞/文章連結)', '標題 (選填)', '貼上內文 (抓不到時填，如 Threads)', '產品標籤 (選填)', '狀態 (系統回寫)']])
@@ -735,14 +751,14 @@ function initManualSheet(ss) {
   }
   return sh;
 }
-function addManualEntries() {
-  assertConfig();
+function addManualEntries(evt) { requireAdmin_(evt);
+  assertConfig_();
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   let sh = ss.getSheetByName('手動投稿');
-  if (!sh) { initManualSheet(ss); try { SpreadsheetApp.getUi().alert('已建立「手動投稿」工作表', '請到「手動投稿」分頁：A 欄貼網址（Threads 請在 C 欄貼文字），填好後再點一次「手動加入情報」。', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {} return; }
+  if (!sh) { initManualSheet_(ss); try { SpreadsheetApp.getUi().alert('已建立「手動投稿」工作表', '請到「手動投稿」分頁：A 欄貼網址（Threads 請在 C 欄貼文字），填好後再點一次「手動加入情報」。', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {} return; }
   const news = ss.getSheetByName(CONFIG.SHEET_NAME_NEWS) || ss.insertSheet(CONFIG.SHEET_NAME_NEWS);
   const rows = sh.getDataRange().getValues();
-  const existTitles = news.getDataRange().getValues().map(r => normalizeTitle(r[1]));
+  const existTitles = news.getDataRange().getValues().map(r => normalizeTitle_(r[1]));
   let ok = 0, fail = 0, dup = 0;
 
   for (let i = 1; i < rows.length; i++) {
@@ -756,7 +772,7 @@ function addManualEntries() {
 
     try {
       if (!content && url) {
-        const f = fetchArticleText(url);
+        const f = fetchArticleText_(url);
         content = f.text;
         if (!title) title = f.title;
       }
@@ -765,15 +781,15 @@ function addManualEntries() {
         sh.getRange(rowNo, 5).setValue('❌ 抓不到內文，請在 C 欄貼上文字後重跑');
         fail++; continue;
       }
-      if (existTitles.includes(normalizeTitle(title))) { sh.getRange(rowNo, 5).setValue('⏭ 已存在，略過'); dup++; continue; }
+      if (existTitles.includes(normalizeTitle_(title))) { sh.getRange(rowNo, 5).setValue('⏭ 已存在，略過'); dup++; continue; }
 
       // 手動投稿＝使用者刻意挑選，略過相關性閘門；直接送 AI 摘要
-      const a = callGeminiText(buildNewsPrompt(title, content.substring(0, 4000)));
+      const a = callGeminiText_(buildNewsPrompt_(title, content.substring(0, 4000)));
       if (a && a.summary) {
         const id = 'M-' + Utilities.formatDate(new Date(), 'GMT+8', 'yyyyMMdd-HHmmss');
         news.appendRow([id, title, new Date(), a.tag || tag || '手動情報', a.summary, a.talkingPoint || '', url || '(手動輸入)']);
-        applyRowStyle(news);
-        existTitles.push(normalizeTitle(title));
+        applyRowStyle_(news);
+        existTitles.push(normalizeTitle_(title));
         sh.getRange(rowNo, 5).setValue('✅ 已加入 ' + Utilities.formatDate(new Date(), 'GMT+8', 'MM/dd HH:mm'));
         ok++;
       } else {
@@ -796,7 +812,7 @@ function addManualEntries() {
 // ================================================================
 // 電子報連結整理：把 .../click/NUM/BASE64/HASH 這種追蹤器解碼成「真實文章網址」，並去掉追蹤參數
 // （好處：①點連結直接到文章 ②同一篇不同追蹤網址會解成同一個 → 去重抓得到）
-function cleanArticleUrl(u) {
+function cleanArticleUrl_(u) {
   u = String(u || '');
   if (!u) return CONFIG.NEWSLETTER_HOME;
   const m = u.match(/\/click\/[^\/]+\/([A-Za-z0-9_-]{20,})\//);   // 追蹤器中間那段 base64
@@ -810,24 +826,24 @@ function cleanArticleUrl(u) {
   }
   return u.split('?')[0].split('#')[0];   // 去掉 ? 與 # 之後的追蹤參數
 }
-function parseNewsletterEmail(html) {
+function parseNewsletterEmail_(html) {
   const items = [], seen = {};
   const boiler = ['unsubscribe', 'customer service', 'about us', 'contact', 'advertise', 'privacy', 'view it in your browser', 'update my topics', 'opt out', '取消訂閱', 'my topics', 'manage newsletter', 'newsletter preferences', 'newsletters', 'preferences', 'sign up', 'log in', 'subscribe'];
   const re = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
   while ((m = re.exec(html)) !== null) {
     const url = m[1];
-    const text = stripHtmlToText(m[2]);
+    const text = stripHtmlToText_(m[2]);
     if (!text || text.length < 25) continue;                                  // 太短的多半是導覽/按鈕
     if (boiler.some(b => text.toLowerCase().indexOf(b) >= 0)) continue;        // 略過頁尾/退訂等
-    const key = normalizeTitle(text);
+    const key = normalizeTitle_(text);
     if (seen[key]) continue; seen[key] = 1;
     items.push({ title: text, url: url });
   }
   return items;
 }
-function fetchNewsletterBulletin() {
-  assertConfig();
+function fetchNewsletterBulletin(evt) { requireAdmin_(evt);
+  assertConfig_();
   const curatedSubj = String(CONFIG.NEWSLETTER_SUBJECT || '').trim();          // 精選報(整封收)
   const broadSubjs = (CONFIG.NEWSLETTER_BROAD_SUBJECTS || []).map(s => String(s).trim()).filter(Boolean);   // 較雜報(關鍵字過濾)
   const days = parseInt(CONFIG.NEWSLETTER_DAYS, 10) || 3;
@@ -840,8 +856,8 @@ function fetchNewsletterBulletin() {
   const news = ss.getSheetByName(CONFIG.SHEET_NAME_NEWS) || ss.insertSheet(CONFIG.SHEET_NAME_NEWS);
   const nd = news.getDataRange().getValues();
   const wide = nd[0] && nd[0].length >= 7;
-  const existTitles = nd.map(r => normalizeTitle(r[1]));
-  const existUrls = nd.map(r => stripUrl(r[wide ? 6 : 4]));
+  const existTitles = nd.map(r => normalizeTitle_(r[1]));
+  const existUrls = nd.map(r => stripUrl_(r[wide ? 6 : 4]));
 
   // 逐封分類：主旨開頭＝精選報 → curated(整封收)；開頭＝較雜報 → 標記待關鍵字過濾；都不是 → 跳過
   let articles = [], seen = {};
@@ -851,36 +867,36 @@ function fetchNewsletterBulletin() {
     if (curatedSubj && subj.indexOf(curatedSubj) === 0) curated = true;
     else if (broadSubjs.some(b => subj.indexOf(b) === 0)) curated = false;
     else return;   // 不是我們要的電子報 → 跳過
-    parseNewsletterEmail(msg.getBody()).forEach(a => {
-      const k = normalizeTitle(a.title);
+    parseNewsletterEmail_(msg.getBody()).forEach(a => {
+      const k = normalizeTitle_(a.title);
       if (!seen[k]) { seen[k] = 1; articles.push({ title: a.title, url: a.url, curated: curated }); }
     });
   }));
 
   let added = 0, dup = 0, excl = 0, offtopic = 0, quota = false, found = articles.length;
-  const exWords = getNewsletterExclude();   // 從「系統設定」表讀排除詞（可自行編輯）
+  const exWords = getNewsletterExclude_();   // 從「系統設定」表讀排除詞（可自行編輯）
   for (const a0 of articles) {
     if (added >= CONFIG.NEWSLETTER_MAX) break;
     const tl = String(a0.title || '').toLowerCase();
     if (exWords.some(w => tl.indexOf(w) >= 0)) { excl++; continue; }   // 標題含排除詞(與本公司無關的主題)→直接丟，不叫 AI
     // 較雜報(NEWSLETTER_BROAD_SUBJECTS)：標題要含相關關鍵字、過相關性門檻才叫 AI；精選報(NEWSLETTER_SUBJECT)你已篩過→免門檻
-    if (!a0.curated && scoreRelevance(a0.title).score < CONFIG.NEWS_MIN_SCORE) { offtopic++; continue; }
-    const finalUrl = cleanArticleUrl(a0.url);   // 解碼追蹤器→真實文章網址（也讓同篇去重抓得到）
-    if (existTitles.includes(normalizeTitle(a0.title)) || existUrls.includes(stripUrl(finalUrl))) { dup++; continue; }
-    const res = callGeminiTextEx(buildNewsletterPrompt(a0.title));   // 電子報只有標題，用產業知識寫較豐富的解讀
+    if (!a0.curated && scoreRelevance_(a0.title).score < CONFIG.NEWS_MIN_SCORE) { offtopic++; continue; }
+    const finalUrl = cleanArticleUrl_(a0.url);   // 解碼追蹤器→真實文章網址（也讓同篇去重抓得到）
+    if (existTitles.includes(normalizeTitle_(a0.title)) || existUrls.includes(stripUrl_(finalUrl))) { dup++; continue; }
+    const res = callGeminiTextEx_(buildNewsletterPrompt_(a0.title));   // 電子報只有標題，用產業知識寫較豐富的解讀
     if (res.quotaExceeded) { quota = true; break; }
     const a = res.data;
     if (a && a.summary) {
       const id = 'NL-' + Utilities.formatDate(new Date(), 'GMT+8', 'yyyyMMdd-HHmmss');
       news.appendRow([ id, a0.title, new Date(), CONFIG.NEWSLETTER_NAME, a.summary, a.talkingPoint || '', finalUrl ]);
-      applyRowStyle(news);
-      existTitles.push(normalizeTitle(a0.title));
-      existUrls.push(stripUrl(finalUrl));
+      applyRowStyle_(news);
+      existTitles.push(normalizeTitle_(a0.title));
+      existUrls.push(stripUrl_(finalUrl));
       added++;
     }
     Utilities.sleep(CONFIG.AI_SLEEP_MS);
   }
-  try { _dedupeOneSheet(CONFIG.SHEET_NAME_NEWS, '', true); } catch (e) {}   // 抓完自動清情報重複（去「- 出處」）
+  try { dedupeOneSheet_(CONFIG.SHEET_NAME_NEWS, '', true); } catch (e) {}   // 抓完自動清情報重複（去「- 出處」）
   try {
     SpreadsheetApp.getUi().alert(quota ? '🛑 配額用盡（已處理一部分）' : '✅ 產業電子報處理完成',
       `產業電子報共擷取 ${found} 則\n✅ 新增 ${added} 則、⏭ 重複 ${dup} 則、🔕 排除詞 ${excl} 則、🎯 較雜報不相關略過 ${offtopic} 則` + (quota ? '\n\n配額用完已中止，配額回來再點一次會接續。' : (found === 0 ? '\n\n⚠️ 擷取到 0 則——找不到符合主旨的信，或信件格式不同。請檢查 CONFIG 的 NEWSLETTER_SUBJECT / NEWSLETTER_BROAD_SUBJECTS，並用「顯示原始郵件」確認文章連結是一般 <a> 連結。' : '')),
@@ -891,7 +907,7 @@ function fetchNewsletterBulletin() {
 // ================================================================
 // 【自動排版】文獻 8 欄、新聞 8 欄（最後一欄＝週報精選，標★可指定進週報）
 // ================================================================
-function initializeSheet() {
+function initializeSheet_() {
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
 
   let s1 = ss.getSheetByName(CONFIG.SHEET_NAME_PDF) || ss.insertSheet(CONFIG.SHEET_NAME_PDF);
@@ -909,13 +925,13 @@ function initializeSheet() {
   [150, 400, 100, 90, 130, 80, 180, 280].forEach((w, i) => s3.setColumnWidth(i + 1, w));
   s3.setFrozenRows(1);
 
-  initBidSheet(ss.getSheetByName(CONFIG.SHEET_NAME_BID) || ss.insertSheet(CONFIG.SHEET_NAME_BID));   // 政府標案表
+  initBidSheet_(ss.getSheetByName(CONFIG.SHEET_NAME_BID) || ss.insertSheet(CONFIG.SHEET_NAME_BID));   // 政府標案表
 
-  initManualSheet(ss);    // 手動投稿表
-  initSettingsSheet(ss);  // 系統設定表（週報排程/精選則數）
+  initManualSheet_(ss);    // 手動投稿表
+  initSettingsSheet_(ss);  // 系統設定表（週報排程/精選則數）
 }
 
-function applyRowStyle(sheet) {
+function applyRowStyle_(sheet) {
   const lr = sheet.getLastRow(), lc = sheet.getLastColumn();
   sheet.getRange(lr, 1, 1, lc).setWrap(true).setVerticalAlignment('top').setFontSize(10).setFontColor('#3C4043');
   sheet.setRowHeight(lr, 120);
@@ -924,7 +940,7 @@ function applyRowStyle(sheet) {
 // ================================================================
 // 【設定表】系統設定（週報排程、精選則數）
 // ================================================================
-function initSettingsSheet(ss) {
+function initSettingsSheet_(ss) {
   const sh = ss.getSheetByName('系統設定') || ss.insertSheet('系統設定');
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, 3).setValues([['設定項目', '設定值', '說明']]).setBackground('#334155').setFontColor('white').setFontWeight('bold');
@@ -932,35 +948,35 @@ function initSettingsSheet(ss) {
     sh.setFrozenRows(1);
   }
   // 缺哪列補哪列（不覆蓋既有值）；舊表也能自動補上新設定
-  _ensureSetting(sh, '週報發送-星期', 1, '1=週一 2=週二 … 7=週日');
-  _ensureSetting(sh, '週報發送-時間', 8, '0~23（點）。例：8 = 早上 8 點');
-  _ensureSetting(sh, '週報精選-則數', 3, '精選總則數：人工在「週報精選(標★)」欄打★者一定全部保留；不足此數時，系統再依相關性自動補滿（只補文獻/情報）');
-  _ensureSetting(sh, '週報每區最多則數', 5, '每個區塊（文獻/情報/標案）最多列幾則，避免信太長；沒列到的下週接續寄');
-  _ensureSetting(sh, '週報正式收件人', '', '正式週報寄給誰；多個用逗號分隔，例：a@x.com, b@y.com。留空＝用程式內 NOTIFY_EMAILS');
-  _ensureSetting(sh, '週報測試收件人', 'you@example.com', '「測試寄送」只會寄到這裡（可改）');
-  _ensureSetting(sh, '週報標題-後綴', '', '接在信件標題「知識週報｜日期」後面（可留空）。例：本週重點');
-  _ensureSetting(sh, '電子報-標題排除詞', (CONFIG.NEWSLETTER_EXCLUDE || []).join(', '), '逗號分隔。電子報標題含這些字就不收（填與你無關的主題）。可自行加減；留空＝用程式內建預設');
+  ensureSetting_(sh, '週報發送-星期', 1, '1=週一 2=週二 … 7=週日');
+  ensureSetting_(sh, '週報發送-時間', 8, '0~23（點）。例：8 = 早上 8 點');
+  ensureSetting_(sh, '週報精選-則數', 3, '精選總則數：人工在「週報精選(標★)」欄打★者一定全部保留；不足此數時，系統再依相關性自動補滿（只補文獻/情報）');
+  ensureSetting_(sh, '週報每區最多則數', 5, '每個區塊（文獻/情報/標案）最多列幾則，避免信太長；沒列到的下週接續寄');
+  ensureSetting_(sh, '週報正式收件人', '', '正式週報寄給誰；多個用逗號分隔，例：a@x.com, b@y.com。留空＝用程式內 NOTIFY_EMAILS');
+  ensureSetting_(sh, '週報測試收件人', 'you@example.com', '「測試寄送」只會寄到這裡（可改）');
+  ensureSetting_(sh, '週報標題-後綴', '', '接在信件標題「知識週報｜日期」後面（可留空）。例：本週重點');
+  ensureSetting_(sh, '電子報-標題排除詞', (CONFIG.NEWSLETTER_EXCLUDE || []).join(', '), '逗號分隔。電子報標題含這些字就不收（填與你無關的主題）。可自行加減；留空＝用程式內建預設');
   return sh;
 }
 // 讀電子報標題排除詞：優先吃「系統設定」那列(逗號分隔)，空則回退程式內建 CONFIG.NEWSLETTER_EXCLUDE
-function getNewsletterExclude() {
-  const raw = String(getSetting('電子報-標題排除詞', '') || '').trim();
+function getNewsletterExclude_() {
+  const raw = String(getSetting_('電子報-標題排除詞', '') || '').trim();
   const list = raw ? raw.split(/[,，、;；\n]+/).map(s => s.trim().toLowerCase()).filter(Boolean) : [];
   return list.length ? list : (CONFIG.NEWSLETTER_EXCLUDE || []).map(w => String(w).toLowerCase());
 }
 // 確保某設定列存在：已存在就不動、不存在才新增
-function _ensureSetting(sh, key, dflt, note) {
+function ensureSetting_(sh, key, dflt, note) {
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) { if (String(rows[i][0]).trim() === key) return; }
   sh.appendRow([key, dflt, note || '']);
 }
 // 讀收件人：吃「系統設定」某列（可逗號/分號/空白分隔多個）；空則回退預設陣列
-function getRecipients(key, fallbackArr) {
-  const raw = String(getSetting(key, '') || '').trim();
+function getRecipients_(key, fallbackArr) {
+  const raw = String(getSetting_(key, '') || '').trim();
   const list = raw ? raw.split(/[,;，；、\s]+/).map(s => s.trim()).filter(e => e.indexOf('@') > 0) : [];
   return list.length ? list : (fallbackArr || []).filter(e => e);
 }
-function getSetting(key, dflt) {
+function getSetting_(key, dflt) {
   try {
     const sh = SpreadsheetApp.openById(CONFIG.SHEET_ID).getSheetByName('系統設定');
     if (!sh) return dflt;
@@ -972,20 +988,20 @@ function getSetting(key, dflt) {
   } catch (e) { return dflt; }
 }
 // 依「系統設定」建立/更新每週週報排程（無彈窗；供 setup 與選單共用）
-function _scheduleDigest() {
+function scheduleDigest_() {
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'sendWeeklyDigest') ScriptApp.deleteTrigger(t); });
-  const wd = Math.max(1, Math.min(7, parseInt(getSetting('週報發送-星期', 1), 10) || 1));
-  const hr = parseInt(getSetting('週報發送-時間', 8), 10); const hour = isNaN(hr) ? 8 : Math.max(0, Math.min(23, hr));
+  const wd = Math.max(1, Math.min(7, parseInt(getSetting_('週報發送-星期', 1), 10) || 1));
+  const hr = parseInt(getSetting_('週報發送-時間', 8), 10); const hour = isNaN(hr) ? 8 : Math.max(0, Math.min(23, hr));
   const days = [null, ScriptApp.WeekDay.MONDAY, ScriptApp.WeekDay.TUESDAY, ScriptApp.WeekDay.WEDNESDAY, ScriptApp.WeekDay.THURSDAY, ScriptApp.WeekDay.FRIDAY, ScriptApp.WeekDay.SATURDAY, ScriptApp.WeekDay.SUNDAY];
   ScriptApp.newTrigger('sendWeeklyDigest').timeBased().everyWeeks(1).onWeekDay(days[wd]).atHour(hour).create();
   return { wd, hour };
 }
-function enableWeeklyDigest() {
-  const s = _scheduleDigest();
+function enableWeeklyDigest(evt) { requireAdmin_(evt);
+  const s = scheduleDigest_();
   const zh = ['', '一', '二', '三', '四', '五', '六', '日'];
   try { SpreadsheetApp.getUi().alert('✅ 已開啟每週自動週報', `排程：每週${zh[s.wd]} ${s.hour} 點自動寄送。\n\n要改時間 → 到「系統設定」表改「週報發送-星期/時間」的值 → 再點一次本項即可。`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
-function disableWeeklyDigest() {
+function disableWeeklyDigest(evt) { requireAdmin_(evt);
   let n = 0; ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'sendWeeklyDigest') { ScriptApp.deleteTrigger(t); n++; } });
   try { SpreadsheetApp.getUi().alert('⏸ 已關閉自動週報', `已移除 ${n} 個週報排程。\n要臨時寄一次可用「立即寄送週報」。`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
@@ -993,9 +1009,9 @@ function disableWeeklyDigest() {
 // ================================================================
 // 【模組三】每週 Gmail 業務週報（⭐本週精選 + 全部；手動標★或自動挑選）
 // ================================================================
-function sendWeeklyDigest() { _buildAndSendDigest(false); }   // 正式：寄給全體 + 記錄「已寄」（排程呼叫此函式，事件參數忽略）
-function sendDigestTest()   { _buildAndSendDigest(true);  }   // 測試：只寄給自己 + 不記錄、不影響正式週報
-function _buildAndSendDigest(isTest) {
+function sendWeeklyDigest(evt) { requireAdmin_(evt); buildAndSendDigest_(false); }   // 正式：寄給全體 + 記錄「已寄」（排程呼叫此函式；事件參數用來確認真的是排程觸發）
+function sendDigestTest(evt) { requireAdmin_(evt); buildAndSendDigest_(true);  }   // 測試：只寄給自己 + 不記錄、不影響正式週報
+function buildAndSendDigest_(isTest) {
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const pdfSheet = ss.getSheetByName(CONFIG.SHEET_NAME_PDF);
   const newsSheet = ss.getSheetByName(CONFIG.SHEET_NAME_NEWS);
@@ -1019,7 +1035,7 @@ function _buildAndSendDigest(isTest) {
         title: String(r[cT] || ''), summary: summary, conclusion: conclusion,
         url: cU >= 0 ? r[cU] : '',
         picked: cP >= 0 && /★|⭐|\*/.test(String(r[cP] || '')),   // 只有 ★/⭐/＊ 才算人工精選；寫回「已發 日期」後就不再是精選
-        score: scoreRelevance(r[cT] + ' ' + summary + ' ' + conclusion).score,
+        score: scoreRelevance_(r[cT] + ' ' + summary + ' ' + conclusion).score,
         _sh: sheet, _r: rowNum, _pc: cP + 1
       };
     }).filter(x => within7(x.ts) || x.picked);   // 7 天內自動收；打★者不受 7 天限制（人工指定一定保留）
@@ -1056,10 +1072,10 @@ function _buildAndSendDigest(isTest) {
   const bidAll = readBids(bidSheet).filter(b => bidEligible(b) || b.picked);   // 打★的標案不受「本月/決標」限制
 
   // 【不重複發】濾掉先前週報已寄過的項目（記錄存 Script Properties，保留 90 天）
-  const sentMap = _digestSentMap();
-  const keyOf = it => (it.type === 'bid' ? 'b:' + (it.bidId || stripUrl(it.url) || normalizeTitle(it.title))
-    : it.type === 'news' ? 'n:' + (stripUrl(it.url) || normalizeTitle(it.title))
-    : 'p:' + (stripUrl(it.url) || normalizeTitle(it.title)));
+  const sentMap = digestSentMap_();
+  const keyOf = it => (it.type === 'bid' ? 'b:' + (it.bidId || stripUrl_(it.url) || normalizeTitle_(it.title))
+    : it.type === 'news' ? 'n:' + (stripUrl_(it.url) || normalizeTitle_(it.title))
+    : 'p:' + (stripUrl_(it.url) || normalizeTitle_(it.title)));
   const unsent = arr => arr.filter(it => !sentMap[keyOf(it)]);
   // 測試與正式都排除「先前已寄過」的項目（測試＝正式的真實預覽；測試仍不會記錄已寄）
   const byNew = arr => arr.slice().sort((a, b) => b.ts - a.ts);   // 新到舊
@@ -1068,7 +1084,7 @@ function _buildAndSendDigest(isTest) {
   const newsUnsent = byNew(unsent(newsAll));
   const bidUnsent  = byNew(unsent(bidAll));
   // 信裡每類別只放最新 SEC 張「有文字」的精選卡，其餘引導到知識中心
-  const SEC = parseInt(getSetting('週報每區最多則數', 5), 10) || 5;
+  const SEC = parseInt(getSetting_('週報每區最多則數', 5), 10) || 5;
   const pdfItems  = pdfUnsent.slice(0, SEC);
   const newsItems = newsUnsent.slice(0, SEC);
   const bidItems  = bidUnsent.slice(0, SEC);
@@ -1080,7 +1096,7 @@ function _buildAndSendDigest(isTest) {
 
   // ⭐ 本週精選：人工＋自動並存。你在「週報精選(標★)」欄打★的（文獻/情報/標案都算）一定全部放最上面；
   //   不足 N 則時，系統再依相關性分數自動補滿（只補文獻/情報），所以精選永遠不空、人工又永遠優先。
-  const N = parseInt(getSetting('週報精選-則數', 3), 10) || 3;
+  const N = parseInt(getSetting_('週報精選-則數', 3), 10) || 3;
   const manual = pdfAll.concat(newsAll).concat(bidAll).filter(x => x.picked).sort((a, b) => b.ts - a.ts);  // 人工★：不受每區 5 則、7 天、已發過限制，一律精選
   const manualKeys = {};
   manual.forEach(f => { manualKeys[keyOf(f)] = true; });
@@ -1165,9 +1181,9 @@ function _buildAndSendDigest(isTest) {
   </div>`;
 
   const recipients = isTest
-    ? getRecipients('週報測試收件人', ['you@example.com'])
-    : getRecipients('週報正式收件人', CONFIG.NOTIFY_EMAILS.filter(e => e));
-  const titleSuffix = String(getSetting('週報標題-後綴', '') || '').trim();
+    ? getRecipients_('週報測試收件人', ['you@example.com'])
+    : getRecipients_('週報正式收件人', CONFIG.NOTIFY_EMAILS.filter(e => e));
+  const titleSuffix = String(getSetting_('週報標題-後綴', '') || '').trim();
   const subject = (isTest ? '【測試】' : '') + '知識週報｜' + today + (titleSuffix ? ' ' + titleSuffix : '');
   // 一封信、全部收件人放「密件副本 BCC」群發：寄件備份只留一封、收件人彼此看不到名單
   if (recipients.length) {
@@ -1181,7 +1197,7 @@ function _buildAndSendDigest(isTest) {
     // 正式：把「本週抓到的全部」都記為已寄（不只信裡那 5 張），下週括號數字才會是真正的「本週新抓到」。
     // 沒放進信裡的仍在知識中心可查，不會遺失。
     pdfUnsent.concat(newsUnsent).concat(bidUnsent).forEach(it => { sentMap[keyOf(it)] = Date.now(); });
-    _digestSentSave(sentMap);
+    digestSentSave_(sentMap);
     // 人工★精選寄出後：把該列「週報精選(標★)」欄的★清掉、改寫「已發 日期」（下次不再精選，且你看得到何時寄出）
     manual.forEach(f => {
       if (f._sh && f._pc && f._r) { try { f._sh.getRange(f._r, f._pc).setValue('已發 ' + today); } catch (e) {} }
@@ -1190,17 +1206,17 @@ function _buildAndSendDigest(isTest) {
 }
 
 // 週報「已寄項目」記錄（存 Script Properties，key→寄送時間；保留 90 天避免無限膨脹）
-function _digestSentMap() {
+function digestSentMap_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('DIGEST_SENT') || '{}'); }
   catch (e) { return {}; }
 }
-function _digestSentSave(map) {
+function digestSentSave_(map) {
   const cutoff = Date.now() - 90 * 86400000;
   Object.keys(map).forEach(k => { if (map[k] < cutoff) delete map[k]; });
   PropertiesService.getScriptProperties().setProperty('DIGEST_SENT', JSON.stringify(map));
 }
 // 測試用：清掉「已寄」紀錄，讓下一次寄送重新包含所有符合項目
-function resetDigestSent() {
+function resetDigestSent(evt) { requireAdmin_(evt);
   PropertiesService.getScriptProperties().deleteProperty('DIGEST_SENT');
   try { SpreadsheetApp.getUi().alert('✅ 已重置週報寄送紀錄', '下次「立即寄送週報」會重新納入所有符合條件的項目（含之前發過的）。', SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
@@ -1208,8 +1224,8 @@ function resetDigestSent() {
 // ================================================================
 // 【模組四】Prompt 與 API
 // ================================================================
-// ★ 把下面四段提示詞裡的「產品A…產品F」與產品說明換成你自己的 ★（tag 選項要跟 detectProductTag 的標籤一致）
-function buildPdfPrompt() {
+// ★ 把下面四段提示詞裡的「產品A…產品F」與產品說明換成你自己的 ★（tag 選項要跟 detectProductTag_ 的標籤一致）
+function buildPdfPrompt_() {
   return `你是資深的醫學學術業務(MSL)戰略分析師，服務對象是本公司業務團隊。本公司的產品：產品A、產品B、產品C、產品D、產品E、產品F（請換成你自己的產品說明）。最終目的是幫業務「有料、有話題」地與醫師或客戶對話。請分析這篇 PDF，嚴格以純 JSON 輸出，禁用陣列、禁止自問自答、各欄位直接給實質內容、開頭不要有欄位名。
 {
  "title": "精鍊專業的繁體中文標題（30字內）。",
@@ -1222,7 +1238,7 @@ function buildPdfPrompt() {
 }`;
 }
 
-function buildNewsPrompt(title, content) {
+function buildNewsPrompt_(title, content) {
   return `你是本公司的市場情報分析師。本公司的產品：產品A、產品B、產品C、產品D、產品E、產品F（請換成你自己的產品說明）。目標：幫「業務」把新聞轉成一個能跟醫師、客戶或合作單位聊的話題。請閱讀新聞，嚴格以純 JSON 輸出，繁體中文，禁止前言廢話。
 【判斷】先判斷這則新聞是否與上述產品、本公司所在產業、相關法規給付或同業競品「真的相關」；若只是蹭關鍵字（例如字面相同但講的是別的事、產品縮寫剛好是股票代號）、財經股價、人事廣告等無關內容，relevant 設 false。
 {
@@ -1237,7 +1253,7 @@ function buildNewsPrompt(title, content) {
 }
 
 // 產業電子報：只有「標題」，讓 AI 用產業知識寫出較豐富的「產業情報解讀」
-function buildNewsletterPrompt(title) {
+function buildNewsletterPrompt_(title) {
   return `你是本公司的資深產業情報分析師，熟悉本公司所在產業的主要公司與技術（請換成你的產業、主要公司與技術）。本公司的產品：產品A、產品B、產品C、產品D、產品E、產品F（請換成你自己的產品說明）。以下是產業電子報的一則「新聞標題」（沒有內文）。請根據標題本身，加上你對其中提到之公司/技術的既有產業知識，寫出對本公司業務有用的情報解讀。嚴格以純 JSON 輸出、繁體中文、禁止前言廢話。
 【重要】只根據標題與你對該公司/技術的通識做「解讀與意義」；【絕對不要編造】標題裡沒有的具體數字、金額、日期、引述或細節。若不確定就講方向性判斷，不要杜撰。
 【相關性判斷 — 過濾雜訊】relevant=true 只留下與本公司所在領域「相關」的：上述產品與其相關技術平台、直接競品(如 競品A、競品B等)，或整體產業/市場/法規/併購/募資動態。
@@ -1252,7 +1268,7 @@ relevant=false 用於明顯無關的：其他領域的產品或研究、一般�
 }
 
 // 期刊/PubMed RSS：只有標題+摘要（純文字），產出與 PDF 相同的研究級 8 欄結構
-function buildLiteratureTextPrompt(title, abstract) {
+function buildLiteratureTextPrompt_(title, abstract) {
   return `你是資深的醫學學術業務(MSL)戰略分析師，服務本公司。本公司的產品：產品A、產品B、產品C、產品D、產品E、產品F（請換成你自己的產品說明）。以下是一篇期刊論文的「標題與摘要」，請據此分析，幫業務與醫師或客戶對話。嚴格以純 JSON 輸出、繁體中文、禁用陣列、禁止前言廢話、各欄位直接給實質內容。
 【相關性判斷 — 從嚴】只有當這篇「直接」涉及上述任一產品的主題（該產品檢測的對象、方法、臨床應用或指引）才算相關(relevant=true)。
 若只是「沾到邊」——例如同一科別但與上述產品無關的一般臨床研究、與上述產品無關的疾病治療、純方法學/統計、動物實驗、無關的個案報告——一律 relevant 設 false，寧可從嚴。
@@ -1270,16 +1286,16 @@ function buildLiteratureTextPrompt(title, abstract) {
 }
 
 // 回傳 { data, quotaExceeded }；讓呼叫端可在配額耗盡時停下並提示
-function callGeminiTextEx(prompt) {
+function callGeminiTextEx_(prompt) {
   try {
     const payload = { contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
-    const apiResult = callGeminiWithRetry(payload);
+    const apiResult = callGeminiWithRetry_(payload);
     if (!apiResult.ok) return { data: null, quotaExceeded: !!apiResult.quotaExceeded };
     const data = JSON.parse(JSON.parse(apiResult.text).candidates[0].content.parts[0].text.replace(/```json/gi, '').replace(/```/g, '').trim());
     return { data: data, quotaExceeded: false };
   } catch (e) { return { data: null, quotaExceeded: false }; }
 }
-function callGeminiText(prompt) { return callGeminiTextEx(prompt).data; }
+function callGeminiText_(prompt) { return callGeminiTextEx_(prompt).data; }
 
 // ================================================================
 // 【模組五】工具、RSS 解析、健檢、選單與排程
@@ -1287,7 +1303,7 @@ function callGeminiText(prompt) { return callGeminiTextEx(prompt).data; }
 // ★ 把這裡換成你自己的產品與關鍵字 ★
 //   每行一個產品：文字命中 regex 就回傳該產品標籤（由上往下，先命中先贏）；都沒命中回傳 '文獻'。
 //   英文縮寫容易誤中其他單字，請像產品A那樣用 \b…\b 做「整字比對」（c 是轉成大寫後的文字）。
-function detectProductTag(t) {
+function detectProductTag_(t) {
   const s = (t || '').toString(); const c = s.toUpperCase();
   if (/產品A|產品A關鍵字1|產品A關鍵字2/.test(s) || /\bPRODUCT-A\b/.test(c)) return '產品A';
   if (/產品B|產品B關鍵字1|產品B關鍵字2/i.test(s)) return '產品B';
@@ -1298,7 +1314,7 @@ function detectProductTag(t) {
   return '文獻';
 }
 
-function parseRSSFeed(u) {
+function parseRSSFeed_(u) {
   const res = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true });
   const httpCode = res.getResponseCode();
   if (httpCode !== 200) throw new Error(`HTTP ${httpCode} (網址無回應或失效)`);
@@ -1344,7 +1360,7 @@ function parseRSSFeed(u) {
   return items;
 }
 
-function testRSSFeeds() {
+function testRSSFeeds(evt) { requireAdmin_(evt);
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const sheetRss = ss.getSheetByName(CONFIG.SHEET_NAME_RSS);
   if (!sheetRss) { try { SpreadsheetApp.getUi().alert('找不到 RSS設定 工作表'); } catch (e) {} return; }
@@ -1362,7 +1378,7 @@ function testRSSFeeds() {
     if (bandwidthHit) { sheetRss.getRange(row, 5, 1, 4).setValues([[now, '', '⏭ 暫停測試', '前面遭遇 GAS 頻寬限流，請 5 分鐘後重跑']]); continue; }
 
     try {
-      const items = parseRSSFeed(url);
+      const items = parseRSSFeed_(url);
       const fresh = items.filter(it => { const d = new Date(it.pubDate); return !isNaN(d.getTime()) && (Date.now() - d.getTime()) / 86400000 <= windowDays; });
       const total = items.length, freshN = fresh.length;
       if (total === 0) { sheetRss.getRange(row, 5, 1, 4).setValues([[now, 0, '⚠️ Feed 為空', '此 RSS 無文章']]); failCount++; }
@@ -1376,11 +1392,11 @@ function testRSSFeeds() {
     }
     Utilities.sleep(1500);
   }
-  applyRssStatusColors(sheetRss);
+  applyRssStatusColors_(sheetRss);
   try { SpreadsheetApp.getUi().alert('📡 RSS 健檢完成', `✅ 正常：${okCount}\n❌ 失敗：${failCount}\n⏸ 停用：${skipCount}\n\n詳見「RSS設定」E~H 欄。`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
 
-function applyRssStatusColors(sheetRss) {
+function applyRssStatusColors_(sheetRss) {
   const lastRow = sheetRss.getLastRow();
   if (lastRow < 2) return;
   const statusRange = sheetRss.getRange(2, 7, lastRow - 1, 1);
@@ -1398,7 +1414,7 @@ function applyRssStatusColors(sheetRss) {
 }
 
 // 清除單一工作表重複列：依標題或去參數網址判重，保留最先出現的一筆（不耗 AI 配額）
-function _dedupeOneSheet(sheetName, titleHeaderPref, isNews) {
+function dedupeOneSheet_(sheetName, titleHeaderPref, isNews) {
   const ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   const sheet = ss.getSheetByName(sheetName);
   if (!sheet || sheet.getLastRow() < 3) return 0;
@@ -1409,10 +1425,10 @@ function _dedupeOneSheet(sheetName, titleHeaderPref, isNews) {
   for (let i = 1; i < data.length; i++) {
     const r = data[i];
     const rawTitle = titleCol >= 0 ? r[titleCol] : r[1];
-    const tk = isNews ? newsTitleKey(rawTitle) : normalizeTitle(rawTitle);   // 情報去「- 出處」再比、文獻用原文標題
-    const uk = stripUrl(urlCol >= 0 ? r[urlCol] : '');
+    const tk = isNews ? newsTitleKey_(rawTitle) : normalizeTitle_(rawTitle);   // 情報去「- 出處」再比、文獻用原文標題
+    const uk = stripUrl_(urlCol >= 0 ? r[urlCol] : '');
     // 情報再多一層「近似重複」比對（跨媒體同一則、標題差幾字）；文獻不做以免誤刪
-    const fuzzyDup = isNews && tk && keptCores.some(c => newsTitleClose(c, tk));
+    const fuzzyDup = isNews && tk && keptCores.some(c => newsTitleClose_(c, tk));
     if ((tk && seen['t:' + tk]) || (uk && seen['u:' + uk]) || fuzzyDup) { toDelete.push(i + 1); }
     else { if (tk) { seen['t:' + tk] = 1; keptCores.push(tk); } if (uk) seen['u:' + uk] = 1; }
   }
@@ -1420,17 +1436,17 @@ function _dedupeOneSheet(sheetName, titleHeaderPref, isNews) {
   return toDelete.length;
 }
 // 一鍵清除「文獻新知庫」＋「市場情報站」的重複
-function dedupeLiteratureSheet() {
-  const lit = _dedupeOneSheet(CONFIG.SHEET_NAME_PDF, '原文標題', false);   // 文獻：原文(英文)標題最穩定
-  const news = _dedupeOneSheet(CONFIG.SHEET_NAME_NEWS, '', true);          // 情報：用標題欄(第2欄)，去「- 出處」再比
+function dedupeLiteratureSheet(evt) { requireAdmin_(evt);
+  const lit = dedupeOneSheet_(CONFIG.SHEET_NAME_PDF, '原文標題', false);   // 文獻：原文(英文)標題最穩定
+  const news = dedupeOneSheet_(CONFIG.SHEET_NAME_NEWS, '', true);          // 情報：用標題欄(第2欄)，去「- 出處」再比
   try { SpreadsheetApp.getUi().alert('✅ 清除重複完成', `📚 文獻移除 ${lit} 筆\n📰 情報移除 ${news} 筆\n（各保留最早的一筆，不耗 AI 配額）`, SpreadsheetApp.getUi().ButtonSet.OK); } catch (e) {}
 }
 
 // 只花 1 次配額，測試 API 金鑰＋免費層是否還能用（關閉付費後用這個確認）
-function testGeminiApi() {
+function testGeminiApi(evt) { requireAdmin_(evt);
   const ui = SpreadsheetApp.getUi();
-  try { assertConfig(); } catch (e) { try { ui.alert('❌ 設定未完成', e.message, ui.ButtonSet.OK); } catch (e2) {} return; }
-  const r = callGeminiWithRetry({ contents: [{ parts: [{ text: '回覆兩個字：正常' }] }], generationConfig: { temperature: 0 } });
+  try { assertConfig_(); } catch (e) { try { ui.alert('❌ 設定未完成', e.message, ui.ButtonSet.OK); } catch (e2) {} return; }
+  const r = callGeminiWithRetry_({ contents: [{ parts: [{ text: '回覆兩個字：正常' }] }], generationConfig: { temperature: 0 } });
   let title, msg;
   if (r.ok) {
     title = '✅ API 正常，可以繼續使用';
@@ -1440,7 +1456,7 @@ function testGeminiApi() {
     msg = '金鑰沒問題，只是今天的免費額度(約 20 次/天)已用盡。\n\n請等「每日重置」後再測——約台灣時間下午 3~4 點（美國太平洋午夜）。\n重置後按同一顆按鈕若顯示✅就代表能繼續用。';
   } else {
     title = '❌ 呼叫失敗（不是每日配額）';
-    msg = '錯誤訊息：\n' + r.text + '\n\n• Spend cap breached（支出上限已達）→ 專案還連在「已爆上限的付費帳單」上、沒掉回免費層。請到 console.cloud.google.com/billing/projects 找到該專案 → ⋮ →「停用帳單/取消連結」→ 專案變成無帳單即回免費層\n• API key not valid → 金鑰貼錯或被刪，請重設 setApiKey\n• model not found → GEMINI_MODEL 名稱錯\n• SERVICE_DISABLED → 到 Google Cloud 重新「啟用」該專案的 Generative Language API（啟用 API≠綁帳單）';
+    msg = '錯誤訊息：\n' + r.text + '\n\n• Spend cap breached（支出上限已達）→ 專案還連在「已爆上限的付費帳單」上、沒掉回免費層。請到 console.cloud.google.com/billing/projects 找到該專案 → ⋮ →「停用帳單/取消連結」→ 專案變成無帳單即回免費層\n• API key not valid → 金鑰貼錯或被刪，請到「專案設定 → 指令碼屬性」重設 GEMINI_API_KEY\n• model not found → GEMINI_MODEL 名稱錯\n• SERVICE_DISABLED → 到 Google Cloud 重新「啟用」該專案的 Generative Language API（啟用 API≠綁帳單）';
   }
   try { ui.alert(title, msg, ui.ButtonSet.OK); } catch (e) {}
 }
@@ -1469,23 +1485,25 @@ function onOpen() {
     .addItem('⏰ 初始化排版與排程', 'setupAll')
     .addToUi();
 }
-function setupAll() { assertConfig(); initializeSheet(); setupTriggers(); SpreadsheetApp.getUi().alert('✅ 初始化完成！'); }
-function setupTriggers() {
+function setupAll(evt) { requireAdmin_(evt); assertConfig_(); initializeSheet_(); setupTriggers_(); SpreadsheetApp.getUi().alert('✅ 初始化完成！'); }
+function setupTriggers_() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('processNewPdfs').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('fetchNewsRSS').timeBased().everyHours(6).create();   // 每 6 小時跑一次；撞配額停了也會自動接續補抓
   ScriptApp.newTrigger('fetchBidRSS').timeBased().everyHours(12).create();   // 政府標案每 12 小時；結構化、不耗 AI 配額
   ScriptApp.newTrigger('fetchNewsletterBulletin').timeBased().everyDays(1).atHour(16).create();  // 產業電子報每天 16 點讀一次（配額重置後優先拿）；去重＋撞配額自動接續
-  _scheduleDigest();   // 依「系統設定」表的星期/時間建立週報排程
+  scheduleDigest_();   // 依「系統設定」表的星期/時間建立週報排程
 }
 
 // ================================================================
 // 【Web App】前端介面（見 doGet）；資料來源 getWebData
+//   ⚠️ 安全：網頁（WebApp.html）只會呼叫 getWebData，它只讀試算表內容、不回傳金鑰、不做任何修改。
+//   其他函式不是名稱以底線結尾（網頁叫不到），就是有 requireAdmin_ 守門。新增函式時請照這個規則。
+//   不設定 X-Frame-Options 為 ALLOWALL：保持預設，不讓任意網站把這個頁面嵌進去。
 // ================================================================
 function doGet() {
   const html = HtmlService.createHtmlOutputFromFile('WebApp')
     .setTitle('知識中心')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   return html;
 }
@@ -1552,8 +1570,6 @@ function getWebData() {
 }
 
 // ================================================================
-// 【金鑰設定】首次安裝設定金鑰（你自己填新金鑰，別把金鑰留在程式碼裡）
-//   用法：把下一行取消註解、填上你「重新產生的新金鑰」，在編輯器執行一次 _setKeyOnce；
-//         金鑰會存進 Script Properties（安全），存好後請把這行改回註解或清空。
+// 【金鑰設定】不用寫程式：到「專案設定 → 指令碼屬性」新增 GEMINI_API_KEY（見檔案上方說明）。
+//   金鑰絕不要寫進程式碼或網頁。
 // ================================================================
-// function _setKeyOnce(){ setApiKey('貼上你的_GEMINI_API_金鑰'); }

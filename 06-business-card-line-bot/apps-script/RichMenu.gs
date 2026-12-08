@@ -17,6 +17,19 @@
  * 選單設定在 LINE 那邊，不用重新部署網頁應用程式。
  */
 
+/**
+ * 安全：setupRichMenu／removeRichMenu 要留在編輯器「執行」選單給架設的人用，所以名稱不加底線；
+ * 但沒有底線的函式網頁上的人也能用 google.script.run 呼叫，因此開頭先檢查「是不是部署者本人」。
+ * 依據 Google 官方說明（Session）：網頁應用程式設「以我的身分執行」時，網頁訪客取不到 email
+ * （同網域的人則是他自己的 email），不會等於部署者；部署者自己在編輯器執行時兩者相同。
+ */
+function requireOwner_() {
+  var active = '', effective = '';
+  try { active = Session.getActiveUser().getEmail() || ''; } catch (e) {}
+  try { effective = Session.getEffectiveUser().getEmail() || ''; } catch (e) {}
+  if (!active || active !== effective) throw new Error('這個功能只能由架設的人在 Apps Script 編輯器執行');
+}
+
 function lineApi_(method, url, payload, contentType) {
   var token = prop_('LINE_CHANNEL_TOKEN', '');
   if (!token) throw new Error('找不到指令碼屬性 LINE_CHANNEL_TOKEN');
@@ -34,6 +47,7 @@ function lineApi_(method, url, payload, contentType) {
 
 /** 建立選單、上傳圖片、設為所有人的預設選單；舊的選單會一併移除，可以重複執行 */
 function setupRichMenu() {
+  requireOwner_();
   var imgId = prop_('RICHMENU_IMAGE_ID', '');
   if (!imgId) throw new Error('請先在指令碼屬性填 RICHMENU_IMAGE_ID（Drive 上選單圖片的檔案 ID）');
   var blob = DriveApp.getFileById(imgId).getBlob();
@@ -69,6 +83,7 @@ function setupRichMenu() {
 
 /** 不想要選單時執行：取消預設選單 */
 function removeRichMenu() {
+  requireOwner_();
   lineApi_('delete', 'https://api.line.me/v2/bot/user/all/richmenu');
   Logger.log('已取消預設選單');
 }
